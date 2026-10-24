@@ -31,7 +31,13 @@ const LOCALES = routing.locales as readonly string[];
 type Feature = { title: string; desc: string };
 type Step = { title: string; desc: string };
 type Audience = { title: string; desc: string; points: string[] };
-type Plan = { name: string; tagline: string; points: string[] };
+type Plan = {
+  name: string;
+  tagline: string;
+  price?: string;
+  period?: string;
+  points: string[];
+};
 type Faq = { q: string; a: string };
 
 const FEATURE_ICONS = [Users, Plane, CreditCard, FileCheck2, QrCode, MessageSquare];
@@ -338,7 +344,22 @@ export default async function PlatformLandingPage({
                 </h3>
                 <p className="mt-1 text-sm text-ink-muted">{p.tagline}</p>
 
-                <ul className="mt-5 space-y-2 flex-1">
+                {p.price && (
+                  <div className="mt-4 pb-4 border-b border-line/60">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-2xl sm:text-3xl font-black text-ink tracking-tight [font-family:var(--font-playfair)]">
+                        {p.price}
+                      </span>
+                      {p.period && (
+                        <span className="text-xs font-bold text-ink-muted uppercase tracking-wider">
+                          {p.period}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <ul className="mt-5 space-y-2.5 flex-1">
                   {p.points.map((point) => (
                     <li key={point} className="flex items-start gap-2 text-sm text-ink">
                       <Check
@@ -363,6 +384,10 @@ export default async function PlatformLandingPage({
                 </a>
               </article>
             ))}
+          </div>
+
+          <div className="mt-8 p-4 rounded-xl bg-cream border border-gold/30 text-center text-xs sm:text-sm text-ink-muted font-medium">
+            {t("plans.note")}
           </div>
         </div>
       </section>

@@ -129,39 +129,57 @@
     "note": "The platform's main domain shows this page instead: agencies, plans and access to the workspaces."
   },
   "plans": {
-    "title": "Plans that grow with you",
-    "subtitle": "From an agency starting out to a network federating several agencies.",
-    "badge": "Recommended",
-    "cta": "Contact us",
+    "title": "Clear plans, tailored to your season",
+    "subtitle": "Transparent pricing per Hajj & Umrah season. Choose the pack that fits your pilgrim volume.",
+    "badge": "Most popular",
+    "cta": "Choose this plan",
+    "note": "💡 SMS top-ups available anytime. Pilgrim quotas can be extended mid-season.",
     "items": [
       {
-        "name": "Starter",
-        "tagline": "To run a first season with peace of mind.",
+        "name": "Discovery Pack",
+        "tagline": "For small agencies or a first risk-free season / Umrah.",
+        "price": "55 000 FCFA",
+        "period": "/ season",
         "points": [
-          "One agency on its domain",
-          "Registry, trips, payments and documents",
-          "Trilingual pilgrim portal",
-          "Email support"
+          "Up to 40 pilgrims per season",
+          "150 SMS included (registrations & receipts)",
+          "Standard agency website (agency.hajj-e.com)",
+          "Registry, packages, schedules & payments",
+          "Official printable receipts with balance due",
+          "1 administrator + 1 agent account",
+          "Email & WhatsApp support"
         ]
       },
       {
-        "name": "Partner",
-        "tagline": "For agencies scaling up.",
+        "name": "Pro Brand Pack",
+        "tagline": "The standard package for regular Hajj quotas in Niger.",
+        "price": "85 000 FCFA",
+        "period": "/ season",
         "points": [
-          "Full white label (logo, colours, texts)",
-          "QR badges, SMS and message templates",
-          "Team accounts and roles",
-          "Yearly statistics and export"
+          "Up to 120 pilgrims per season",
+          "400 SMS included (payments, alerts & reminders)",
+          "Self-personalization (colours, photos, texts)",
+          "Pilgrim badges with emergency QR Code (Mina / Medina)",
+          "Trilingual online pilgrim portal (FR / AR / EN)",
+          "Customer reviews & pilgrim tools (Qibla, rites)",
+          "Up to 4 team accounts (admin + agents)",
+          "Fast lists export"
         ]
       },
       {
-        "name": "Network",
-        "tagline": "For groups federating several agencies.",
+        "name": "Elite Network Pack",
+        "tagline": "For large-scale Hajj & Umrah travel operators.",
+        "price": "100 000 FCFA",
+        "period": "/ season",
         "points": [
-          "Several agencies, each on its own domain",
-          "Platform console and global oversight",
-          "Onboarding support",
-          "Dedicated features"
+          "Unlimited pilgrims (300+ pilgrims)",
+          "800 SMS included + preferred top-up rates",
+          "Custom domain name included (e.g. myagency.ne)",
+          "100% White label (no platform branding)",
+          "Online booking with self-service pilgrim signup",
+          "Official COHO / GAHO format list exports",
+          "Unlimited team accounts with role management",
+          "24/7 Priority support during Holy Sites stay"
         ]
       }
     ]

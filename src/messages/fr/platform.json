@@ -129,39 +129,57 @@
     "note": "Le domaine principal de la plateforme présente, lui, cette page : les agences, les formules et l'accès aux espaces."
   },
   "plans": {
-    "title": "Des formules qui suivent votre croissance",
-    "subtitle": "De l'agence qui démarre à la plateforme qui fédère plusieurs agences.",
-    "badge": "Recommandé",
-    "cta": "Nous contacter",
+    "title": "Des formules claires, adaptées à votre saison",
+    "subtitle": "Tarifs transparents par saison Hadj & Oumra. Choisissez la formule qui correspond exactement à votre volume de pèlerins.",
+    "badge": "Le plus populaire",
+    "cta": "Choisir cette formule",
+    "note": "💡 Recharges SMS disponibles à tout moment. Possibilité d'étendre votre quota de pèlerins en cours de saison.",
     "items": [
       {
-        "name": "Découverte",
-        "tagline": "Pour lancer une première saison sereinement.",
+        "name": "Pack Découverte",
+        "tagline": "Idéal pour les petites agences ou une première saison / Oumra sans risque.",
+        "price": "55 000 FCFA",
+        "period": "/ saison",
         "points": [
-          "1 agence sur son domaine",
-          "Registre, voyages, paiements et documents",
-          "Portail pèlerin trilingue",
-          "Support par e-mail"
+          "Jusqu'à 40 pèlerins par saison",
+          "150 SMS inclus (inscriptions & reçus)",
+          "Site vitrine standard (agence.hajj-e.com)",
+          "Registre des pèlerins, forfaits & paiements",
+          "Reçus officiels imprimables avec reste à payer",
+          "1 compte administrateur + 1 agent",
+          "Support par e-mail et WhatsApp"
         ]
       },
       {
-        "name": "Partenaire",
-        "tagline": "Pour les agences qui montent en charge.",
+        "name": "Pack Pro Marque",
+        "tagline": "La formule de référence pour les quotas Hadj réguliers au Niger.",
+        "price": "85 000 FCFA",
+        "period": "/ saison",
         "points": [
-          "Marque blanche complète (logo, couleurs, textes)",
-          "Badges QR, SMS et modèles de messages",
-          "Comptes d'équipe et rôles",
-          "Statistiques par année et export"
+          "Jusqu'à 120 pèlerins par saison",
+          "400 SMS inclus (versements, rappels & alertes)",
+          "Personnalisation autonome (couleurs, photos, textes)",
+          "Badges pèlerins avec QR Code d'urgence (Mina / Médine)",
+          "Portail pèlerin trilingue en ligne (FR / AR / EN)",
+          "Avis clients modérés & outils rites / Qibla",
+          "Jusqu'à 4 comptes d'équipe (admin + agents)",
+          "Exportation rapide des listes"
         ]
       },
       {
-        "name": "Réseau",
-        "tagline": "Pour les groupes qui fédèrent plusieurs agences.",
+        "name": "Pack Élite Réseau",
+        "tagline": "Pour les grands opérateurs Hadj & Oumra à fort volume annuel.",
+        "price": "100 000 FCFA",
+        "period": "/ saison",
         "points": [
-          "Plusieurs agences, chacune sur son domaine",
-          "Console plateforme et supervision globale",
-          "Accompagnement à la mise en service",
-          "Évolutions dédiées"
+          "Pèlerins illimités (plus de 300 pèlerins)",
+          "800 SMS inclus + tarif préférentiel sur recharges",
+          "Nom de domaine propre inclus (ex: monagence.ne)",
+          "100 % Marque blanche (zéro mention de la plateforme)",
+          "Réservation en ligne avec création de compte pèlerin",
+          "Export officiel des listes format COHO / GAHO",
+          "Comptes d'équipe et profils illimités",
+          "Assistance prioritaire 7j/7 pendant le séjour aux Lieux Saints"
         ]
       }
     ]
