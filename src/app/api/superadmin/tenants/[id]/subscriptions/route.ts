@@ -59,6 +59,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const parsed = parseSubscriptionInput(body);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
+  // Renouvellement : le navigateur envoie « minuit » dans SON fuseau (Niger,
+  // UTC+1) alors que la fin de l'abonnement précédent a pu être calculée dans un
+  // autre (serveur en UTC). Un début qui tombe moins de 24 h AVANT la fin d'un
+  // abonnement en cours est recalé exactement sur cette fin : pas de faux
+  // chevauchement, pas de trou, et la date de fin saisie reste inchangée.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const previous = await prisma.subscription.findFirst({
+    where: {
+      tenantId: id,
+      status: "ACTIVE",
+      startsAt: { lt: parsed.data.startsAt },
+      endsAt: { gt: parsed.data.startsAt, lte: new Date(parsed.data.startsAt.getTime() + DAY_MS) },
+    },
+    orderBy: { endsAt: "desc" },
+  });
+  if (previous && previous.endsAt < parsed.data.endsAt) {
+    parsed.data.startsAt = previous.endsAt;
+    parsed.data.seasonYear = previous.endsAt.getFullYear();
+  }
+
   const overlap = await findOverlap(id, parsed.data.startsAt, parsed.data.endsAt);
   if (overlap) {
     return NextResponse.json(
