@@ -5,6 +5,7 @@ import { requireAgencySession } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { notifyAccountCreated } from "@/lib/sms-service";
 import { generateTempPassword } from "@/lib/password";
+import { checkPilgrimCapacity } from "@/lib/subscription";
 
 // ─── GET /api/agency-admin/pilgrims ──────────────────────────────────────────
 export async function GET() {
@@ -46,7 +47,7 @@ export async function GET() {
 
 // ─── POST /api/agency-admin/pilgrims ─────────────────────────────────────────
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
   const tenantSlug = session.tenantSlug;
@@ -91,6 +92,12 @@ export async function POST(req: Request) {
       { error: "Le téléphone est requis à la création du pèlerin" },
       { status: 400 }
     );
+  }
+
+  // Quota de l'abonnement qui couvre la date d'inscription du pèlerin
+  const blocked = await checkPilgrimCapacity(tenantId, createdAt);
+  if (blocked) {
+    return NextResponse.json({ error: blocked.message, code: blocked.code }, { status: 402 });
   }
 
   // Generate email if not provided

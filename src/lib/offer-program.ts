@@ -15,6 +15,10 @@
 import { OFFERS } from "./offers-data";
 
 export type ProgramFlight = {
+  id?: string;          // identifiant stable du segment (affectation des pèlerins)
+  kind?: "CHARTER" | "REGULAR"; // voir src/lib/flights.ts — défaut : régulier
+  operator?: string;    // affréteur / opérateur (charter)
+  seats?: number | null; // sièges du contingent (charter) ou bloc réservé
   direction?: string;   // Aller / Retour
   airline?: string;
   flightNo?: string;
@@ -57,6 +61,36 @@ export type OfferProgramData = {
   notIncluded?: string[];
   documents?: ProgramDocument[];
 };
+
+// ─── Dates et heures du programme ────────────────────────────────────────────
+// Enregistrées comme affichées partout (« 04/08/2026 », « 22h25 »), converties
+// pour les sélecteurs natifs. "" si la valeur n'est pas reconnue (ancienne saisie
+// libre, 31/02…) : le sélecteur reste vide, la valeur est conservée telle quelle.
+
+export function programDateToInput(value: string | null | undefined): string {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((value ?? "").trim());
+  if (!m) return "";
+  const [, day, month, year] = m;
+  const d = new Date(Number(year), Number(month) - 1, Number(day));
+  const real = d.getMonth() === Number(month) - 1 && d.getDate() === Number(day);
+  return real ? `${year}-${month}-${day}` : "";
+}
+
+export function programDateFromInput(value: string): string {
+  const [year, month, day] = value.split("-");
+  return year && month && day ? `${day}/${month}/${year}` : "";
+}
+
+export function programTimeToInput(value: string | null | undefined): string {
+  const m = /^(\d{1,2})\s*[hH:]\s*(\d{2})$/.exec((value ?? "").trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return "";
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+
+export function programTimeFromInput(value: string): string {
+  const [hours, minutes] = value.split(":");
+  return hours && minutes ? `${hours}h${minutes}` : "";
+}
 
 const str = (v: unknown): string | undefined => {
   if (typeof v === "string") {
@@ -102,9 +136,16 @@ export function normalizeProgram(raw: unknown): OfferProgramData {
       .filter((h) => h.label || h.value),
 
     flights: arr(d.flights)
-      .map((f) => {
+      .map((f, i) => {
         const o = obj(f);
+        const seats = Number(o.seats);
         return {
+          // Les vols saisis avant l'introduction des identifiants reçoivent un
+          // id dérivé de leur position, figé au prochain enregistrement.
+          id: str(o.id) ?? `legacy-${i}`,
+          kind: o.kind === "CHARTER" ? ("CHARTER" as const) : ("REGULAR" as const),
+          operator: str(o.operator),
+          seats: Number.isInteger(seats) && seats > 0 ? seats : null,
           direction: str(o.direction),
           airline: str(o.airline),
           flightNo: str(o.flightNo),
@@ -118,7 +159,7 @@ export function normalizeProgram(raw: unknown): OfferProgramData {
           bagageCabine: str(o.bagageCabine),
         };
       })
-      .filter((f) => f.airline || f.from || f.to || f.date),
+      .filter((f) => f.airline || f.operator || f.flightNo || f.from || f.to || f.date),
 
     hotels: arr(d.hotels)
       .map((h) => {

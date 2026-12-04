@@ -5,6 +5,20 @@ import { useRouter } from "next/navigation";
 import Pagination, { usePagination } from "@/components/ui/Pagination";
 import AddPilgrimModal from "./AddPilgrimModal";
 import ResetPasswordModal from "./ResetPasswordModal";
+import { normalizeProgram } from "@/lib/offer-program";
+import { effectiveFlight, flightKind } from "@/lib/flights";
+import {
+  FLIGHT_OPTIONS,
+  GENDER_OPTIONS,
+  PAYMENT_OPTIONS,
+  countBy,
+  matchFlight,
+  matchGender,
+  matchPayment,
+  type FlightFilter,
+  type GenderFilter,
+  type PaymentFilter,
+} from "@/lib/pilgrim-filters";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,6 +71,8 @@ export type SerializedReservation = {
   createdBy: string | null;
   offer: SerializedOffer;
   payments: SerializedPaymentRecord[];
+  outboundFlightId?: string | null;
+  returnFlightId?: string | null;
 };
 
 export type SerializedPilgrim = {
@@ -175,19 +191,43 @@ const PAYMENT_ROW: Record<PaymentStatus, string> = {
   none:    "bg-white     border-l-4 border-l-transparent hover:bg-gray-50/60",
 };
 
+/** Types des vols effectifs du pèlerin (sa dernière réservation). */
+function getFlightKinds(reservation: SerializedReservation | null): ("CHARTER" | "REGULAR")[] {
+  if (!reservation) return [];
+  const flights = normalizeProgram(reservation.offer.data).flights ?? [];
+  const kinds = new Set<"CHARTER" | "REGULAR">();
+  for (const dir of ["OUTBOUND", "RETURN"] as const) {
+    const f = effectiveFlight(flights, reservation, dir);
+    if (f) kinds.add(flightKind(f));
+  }
+  return [...kinds];
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
+
+/** Quota de la saison affichée (abonnement de l'agence). */
+export interface PilgrimQuota {
+  used: number;
+  /** null = illimité (ou agence pas encore régularisée). */
+  limit: number | null;
+  /** Période de l'abonnement concerné (« du … au … »). */
+  period: string | null;
+  /** Raison du blocage des ajouts, null si l'ajout est possible. */
+  blockedReason: string | null;
+}
 
 interface PilgrimsClientProps {
   pilgrims: SerializedPilgrim[];
   offers: SerializedOffer[];
   selectedYear: number;
   tenantSlug: string;
+  quota: PilgrimQuota;
 }
 
 export default function PilgrimsClient({
   pilgrims,
   offers,
-  selectedYear,
+  quota,
 }: PilgrimsClientProps) {
   const router = useRouter();
 
@@ -199,7 +239,22 @@ export default function PilgrimsClient({
   const [deleteTarget, setDeleteTarget] = useState<SerializedPilgrim | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState<"ALL" | PaymentStatus>("ALL");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("ALL");
+  const [genderFilter, setGenderFilter] = useState<GenderFilter>("ALL");
+  const [flightFilter, setFlightFilter] = useState<FlightFilter>("ALL");
+
+  // Paiement et vols calculés une fois par pèlerin (filtres + compteurs)
+  const derived = useMemo(
+    () =>
+      new Map(
+        pilgrims.map((p) => {
+          const r = p.reservations[0] ?? null;
+          return [p.id, { payment: getPaymentStatus(r), flights: getFlightKinds(r) }] as const;
+        })
+      ),
+    [pilgrims]
+  );
+  const hasFlights = useMemo(() => [...derived.values()].some((d) => d.flights.length > 0), [derived]);
 
   const today = new Date();
   const dateLabel = today.toLocaleDateString("fr-FR", {
@@ -209,7 +264,8 @@ export default function PilgrimsClient({
     year: "numeric",
   });
 
-  const filtered = useMemo(() => {
+  // Recherche + statut : base commune de la liste et des compteurs
+  const searched = useMemo(() => {
     return pilgrims.filter((p) => {
       const q = search.toLowerCase();
       const matchSearch =
@@ -223,21 +279,70 @@ export default function PilgrimsClient({
         : p.pilgrimStatus === "REGISTERED" ? "COMPLET"
         : p.pilgrimStatus;
       const matchStatus = statusFilter === "ALL" || normalizedStatus === statusFilter;
-      const matchPayment =
-        paymentFilter === "ALL" ||
-        getPaymentStatus(p.reservations[0] ?? null) === paymentFilter;
-      return matchSearch && matchStatus && matchPayment;
+      return matchSearch && matchStatus;
     });
-  }, [pilgrims, search, statusFilter, paymentFilter]);
+  }, [pilgrims, search, statusFilter]);
+
+  const filtered = useMemo(
+    () =>
+      searched.filter((p) => {
+        const d = derived.get(p.id)!;
+        return (
+          matchPayment(paymentFilter, d.payment) &&
+          matchGender(genderFilter, p.gender) &&
+          matchFlight(flightFilter, d.flights)
+        );
+      }),
+    [searched, derived, paymentFilter, genderFilter, flightFilter]
+  );
+
+  const hasFilter =
+    !!search || statusFilter !== "ALL" || paymentFilter !== "ALL" || genderFilter !== "ALL" || flightFilter !== "ALL";
+  function resetFilters() {
+    setSearch("");
+    setStatusFilter("ALL");
+    setPaymentFilter("ALL");
+    setGenderFilter("ALL");
+    setFlightFilter("ALL");
+  }
+
+  // Chaque compteur ignore SON filtre et respecte les autres : « Hommes » actif
+  // laisse « Femmes » à sa vraie valeur (ce qu'on obtiendrait en cliquant dessus).
+  const counts = useMemo(() => {
+    const paymentOf = (p: SerializedPilgrim) => derived.get(p.id)!.payment;
+    const flightsOf = (p: SerializedPilgrim) => derived.get(p.id)!.flights;
+    const forGender = searched.filter(
+      (p) => matchPayment(paymentFilter, paymentOf(p)) && matchFlight(flightFilter, flightsOf(p))
+    );
+    const forPayment = searched.filter(
+      (p) => matchGender(genderFilter, p.gender) && matchFlight(flightFilter, flightsOf(p))
+    );
+    const forFlight = searched.filter(
+      (p) => matchGender(genderFilter, p.gender) && matchPayment(paymentFilter, paymentOf(p))
+    );
+    const genders = countBy(forGender, (p) => p.gender, paymentOf);
+    const payments = countBy(forPayment, (p) => p.gender, paymentOf);
+    return {
+      total: filtered.length,
+      M: genders.M,
+      F: genders.F,
+      UNKNOWN: genders.UNKNOWN,
+      paid: payments.paid,
+      unpaid: payments.unpaid,
+      charter: forFlight.filter((p) => flightsOf(p).includes("CHARTER")).length,
+      regular: forFlight.filter((p) => flightsOf(p).includes("REGULAR")).length,
+    };
+  }, [searched, filtered, derived, paymentFilter, genderFilter, flightFilter]);
 
   // Pagination intelligente : aucun paginateur tant que tout tient sur une page,
   // retour automatique en page 1 dès que la recherche ou un filtre change.
   const pagination = usePagination(
     filtered,
-    `${search}|${statusFilter}|${paymentFilter}`
+    `${search}|${statusFilter}|${paymentFilter}|${genderFilter}|${flightFilter}`
   );
 
   function openAddModal() {
+    if (quota.blockedReason) return;
     setEditPilgrim(null);
     setShowModal(true);
   }
@@ -281,6 +386,8 @@ export default function PilgrimsClient({
 
   return (
     <div className="space-y-5 w-full">
+      <QuotaBar quota={quota} />
+
       {/* ── Toolbar ── */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* Search */}
@@ -321,27 +428,55 @@ export default function PilgrimsClient({
         </select>
 
         {/* Payment filter */}
-        <select
-          value={paymentFilter}
-          onChange={(e) => setPaymentFilter(e.target.value as "ALL" | PaymentStatus)}
-          className="py-2 px-3 text-sm border border-gray-200 rounded-xl bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-gray-600 cursor-pointer transition"
-        >
-          <option value="ALL">Tous les paiements</option>
-          <option value="paid">Payé intégralement</option>
-          <option value="partial">Paiement restant</option>
-          <option value="none">Non payé</option>
-        </select>
+        <FilterSelect value={paymentFilter} onChange={setPaymentFilter} options={PAYMENT_OPTIONS} />
+
+        {/* Gender filter */}
+        <FilterSelect value={genderFilter} onChange={setGenderFilter} options={GENDER_OPTIONS} />
+
+        {/* Flight type filter (dès qu'un voyage a des vols renseignés) */}
+        {hasFlights && (
+          <FilterSelect value={flightFilter} onChange={setFlightFilter} options={FLIGHT_OPTIONS} />
+        )}
 
         {/* Add button */}
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition active:scale-95"
+          disabled={!!quota.blockedReason}
+          title={quota.blockedReason ?? undefined}
+          className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           Ajouter un Pèlerin
         </button>
+      </div>
+
+      {/* ── Compteurs (cliquables = filtre direct) ── */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-sm font-bold text-gray-800 mr-1">
+          {counts.total} pèlerin{counts.total > 1 ? "s" : ""}
+        </span>
+        <CountChip label="Hommes" value={counts.M} active={genderFilter === "M"} onClick={() => setGenderFilter(genderFilter === "M" ? "ALL" : "M")} tone="blue" />
+        <CountChip label="Femmes" value={counts.F} active={genderFilter === "F"} onClick={() => setGenderFilter(genderFilter === "F" ? "ALL" : "F")} tone="pink" />
+        {counts.UNKNOWN > 0 && (
+          <CountChip label="Sexe non renseigné" value={counts.UNKNOWN} active={genderFilter === "UNKNOWN"} onClick={() => setGenderFilter(genderFilter === "UNKNOWN" ? "ALL" : "UNKNOWN")} tone="gray" />
+        )}
+        <span className="w-px h-5 bg-gray-200 mx-1" />
+        <CountChip label="Soldés" value={counts.paid} active={paymentFilter === "paid"} onClick={() => setPaymentFilter(paymentFilter === "paid" ? "ALL" : "paid")} tone="green" />
+        <CountChip label="Impayés" value={counts.unpaid} active={paymentFilter === "unpaid"} onClick={() => setPaymentFilter(paymentFilter === "unpaid" ? "ALL" : "unpaid")} tone="orange" />
+        {hasFlights && (
+          <>
+            <span className="w-px h-5 bg-gray-200 mx-1" />
+            <CountChip label="Charter" value={counts.charter} active={flightFilter === "CHARTER"} onClick={() => setFlightFilter(flightFilter === "CHARTER" ? "ALL" : "CHARTER")} tone="violet" />
+            <CountChip label="Régulier" value={counts.regular} active={flightFilter === "REGULAR"} onClick={() => setFlightFilter(flightFilter === "REGULAR" ? "ALL" : "REGULAR")} tone="sky" />
+          </>
+        )}
+        {hasFilter && (
+          <button onClick={resetFilters} className="ml-auto text-xs font-semibold text-primary hover:underline">
+            Réinitialiser les filtres
+          </button>
+        )}
       </div>
 
       {/* ── Payment legend ── */}
@@ -363,8 +498,9 @@ export default function PilgrimsClient({
       {/* ── Table ── */}
       {filtered.length === 0 ? (
         <EmptyState
-          hasFilter={!!search || statusFilter !== "ALL" || paymentFilter !== "ALL"}
+          hasFilter={hasFilter}
           onAdd={openAddModal}
+          addDisabled={!!quota.blockedReason}
         />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -722,9 +858,11 @@ function DocBadge({
 function EmptyState({
   hasFilter,
   onAdd,
+  addDisabled,
 }: {
   hasFilter: boolean;
   onAdd: () => void;
+  addDisabled: boolean;
 }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-20 flex flex-col items-center justify-center gap-4">
@@ -743,7 +881,7 @@ function EmptyState({
             : "Commencez par ajouter votre premier pèlerin"}
         </p>
       </div>
-      {!hasFilter && (
+      {!hasFilter && !addDisabled && (
         <button
           onClick={onAdd}
           className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition"
@@ -755,5 +893,103 @@ function EmptyState({
         </button>
       )}
     </div>
+  );
+}
+
+// ─── Quota de l'abonnement ───────────────────────────────────────────────────────
+
+function QuotaBar({ quota }: { quota: PilgrimQuota }) {
+  if (quota.limit === null && !quota.blockedReason) return null;
+
+  const pct = quota.limit ? Math.min(100, Math.round((quota.used / quota.limit) * 100)) : 100;
+  const tone = quota.blockedReason
+    ? "border-red-200 bg-red-50"
+    : pct >= 80
+      ? "border-amber-200 bg-amber-50"
+      : "border-gray-100 bg-white";
+
+  return (
+    <div className={`rounded-2xl border shadow-sm px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 ${tone}`}>
+      {quota.limit !== null && (
+        <div className="flex items-center gap-3 min-w-[240px] flex-1">
+          <span className="text-sm font-bold text-gray-800 whitespace-nowrap">
+            {quota.used} / {quota.limit} pèlerins
+          </span>
+          <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full ${pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-primary"}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {quota.period && (
+            <span className="text-xs text-gray-500 whitespace-nowrap">Abonnement {quota.period}</span>
+          )}
+        </div>
+      )}
+      {quota.blockedReason && <p className="text-sm text-red-700 w-full">{quota.blockedReason}</p>}
+    </div>
+  );
+}
+
+// ─── Filtres : sélecteur + compteur cliquable ─────────────────────────────────
+
+function FilterSelect<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as T)}
+      className={`py-2 px-3 text-sm border rounded-xl bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary cursor-pointer transition ${
+        value === "ALL" ? "border-gray-200 text-gray-600" : "border-primary text-primary font-semibold"
+      }`}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
+const CHIP_TONES: Record<string, string> = {
+  blue: "bg-blue-50 text-blue-700 border-blue-200",
+  pink: "bg-pink-50 text-pink-700 border-pink-200",
+  gray: "bg-gray-50 text-gray-600 border-gray-200",
+  green: "bg-green-50 text-green-700 border-green-200",
+  orange: "bg-orange-50 text-orange-700 border-orange-200",
+  violet: "bg-violet-50 text-violet-700 border-violet-200",
+  sky: "bg-sky-50 text-sky-700 border-sky-200",
+};
+
+function CountChip({
+  label,
+  value,
+  active,
+  onClick,
+  tone,
+}: {
+  label: string;
+  value: number;
+  active: boolean;
+  onClick: () => void;
+  tone: keyof typeof CHIP_TONES;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={active ? "Retirer ce filtre" : `Afficher uniquement : ${label.toLowerCase()}`}
+      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition ${
+        CHIP_TONES[tone]
+      } ${active ? "ring-2 ring-offset-1 ring-current" : "hover:brightness-95"}`}
+    >
+      <span className="font-black">{value}</span> {label}
+    </button>
   );
 }

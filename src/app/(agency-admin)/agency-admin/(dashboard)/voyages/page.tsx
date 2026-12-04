@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { isAgencyMember } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import VoyagesClient from "./VoyagesClient";
+import { getTenantAccess } from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Voyages & Forfaits" };
 
@@ -40,7 +41,8 @@ export default async function VoyagesPage() {
       OR: [{ seasonYear: selectedYear }, { seasonYear: null, createdAt: { gte: from, lt: to } }],
     },
   });
-  if (!hajjInYear) {
+  // Pas d'écriture implicite quand l'espace est en lecture seule (abonnement échu)
+  if (!hajjInYear && (await getTenantAccess(tenantId)).canWrite) {
     await prisma.offer.create({
       data: {
         tenantId,

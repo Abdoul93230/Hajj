@@ -118,7 +118,8 @@ export async function notifyAgencyCreated(opts: {
       tenantId: opts.tenant.id,
       recipient: { name: opts.admin.name, phone: rawPhone },
       body: smsBody,
-      source: "ACCOUNT",
+      // Message de la plateforme : hors crédit SMS de l'agence
+      source: "PLATFORM",
       tenantName: opts.tenant.name,
     });
     sms = { status: res.status, to: res.to ?? rawPhone, ...(res.error ? { error: res.error } : {}) };

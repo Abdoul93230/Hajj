@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 //   file: File (image jpg/png/webp ou PDF)
 //   previousUrl?: string (optionnel, pour supprimer l'ancien justificatif si remplacement)
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
 

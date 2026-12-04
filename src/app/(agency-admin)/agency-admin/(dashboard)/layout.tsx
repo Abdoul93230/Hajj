@@ -8,6 +8,8 @@ import AgencyAdminSidebar from "@/components/layout/agency-admin/Sidebar";
 import AgencyAdminTopbar from "@/components/layout/agency-admin/Topbar";
 import { prisma } from "@/lib/prisma";
 import ForcePasswordChange from "./ForcePasswordChange";
+import SubscriptionBanner from "@/components/layout/agency-admin/SubscriptionBanner";
+import { getTenantAccess, serializeAccess } from "@/lib/subscription";
 
 export default async function AgencyAdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -39,6 +41,9 @@ export default async function AgencyAdminLayout({ children }: { children: React.
     select: { mustChangePassword: true },
   });
 
+  // ── Abonnement : bandeau d'échéance / lecture seule ────────────────────────
+  const access = tenant ? serializeAccess(await getTenantAccess(tenant.id)) : null;
+
   // ── Système de sélection d'année ──────────────────────────────────────────
   const currentYear = new Date().getFullYear();
   const minYear = tenant ? tenant.createdAt.getFullYear() : currentYear;
@@ -67,6 +72,8 @@ export default async function AgencyAdminLayout({ children }: { children: React.
         // Fonctionnalité ouverte agence par agence par le superadmin :
         // c'est ce flag qui fait apparaître (ou non) l'onglet Personnalisation.
         selfPersonalisation={tenant?.selfPersonalization === true}
+        // Agence antérieure au système (pas encore régularisée) : rien à montrer.
+        showSubscription={access !== null && access.state !== "UNREGULATED"}
       />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <AgencyAdminTopbar
@@ -75,6 +82,9 @@ export default async function AgencyAdminLayout({ children }: { children: React.
           selectedYear={selectedYear}
           availableYears={availableYears}
         />
+        {access && (
+          <SubscriptionBanner access={access} showLink={session.role === "AGENCY_ADMIN"} />
+        )}
         <main className="flex-1 overflow-y-auto p-6 w-full">
           {children}
         </main>

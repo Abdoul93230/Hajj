@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 // POST — créer ou remplacer la réservation d'un pèlerin sur un voyage
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
   const body = await req.json();
@@ -55,9 +55,16 @@ export async function POST(req: Request) {
   let reservation;
   if (existing) {
     // Mettre à jour sans toucher aux paiements liés
+    // Changement de voyage : les vols et le billet appartenaient à l'ancien.
+    const offerChanged = existing.offerId !== offerId;
     reservation = await prisma.reservation.update({
       where: { id: existing.id },
-      data: { offerId, status, totalAmount: amount },
+      data: {
+        offerId,
+        status,
+        totalAmount: amount,
+        ...(offerChanged && { outboundFlightId: null, returnFlightId: null, ticketNumber: null, pnr: null }),
+      },
       include: { offer: true },
     });
   } else {
@@ -80,7 +87,7 @@ export async function POST(req: Request) {
 
 // DELETE — retirer un pèlerin d'un voyage
 export async function DELETE(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
   const { pilgrimId, reservationId } = await req.json();

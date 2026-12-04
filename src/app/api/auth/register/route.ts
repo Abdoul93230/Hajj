@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { resolveTenantSlugFromHost } from "@/lib/tenant-slug";
 import { notifyAccountCreated } from "@/lib/sms-service";
+import { checkPilgrimCapacity } from "@/lib/subscription";
 
 export async function POST(req: Request) {
   try {
@@ -41,6 +42,20 @@ export async function POST(req: Request) {
     });
     if (existing) {
       return NextResponse.json({ error: "Email déjà utilisé" }, { status: 409 });
+    }
+
+    // Un compte pèlerin compte dans le quota de l'abonnement en cours. Le visiteur
+    // n'a pas à connaître l'abonnement de l'agence : message neutre.
+    const blocked = await checkPilgrimCapacity(tenant.id, new Date());
+    if (blocked) {
+      return NextResponse.json(
+        {
+          error:
+            "Les inscriptions en ligne sont momentanément fermées. Contactez directement l'agence pour vous inscrire.",
+          code: "REGISTRATION_CLOSED",
+        },
+        { status: 403 }
+      );
     }
 
     const hash = await bcrypt.hash(password, 12);

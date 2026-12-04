@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { requireAgencySession, hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
+import { checkSmsCredit } from "@/lib/subscription";
 import {
   MAX_BULK_RECIPIENTS,
   SMS_SOURCES,
+  estimateSmsSegments,
   getSmsCounters,
   rangeStart,
   resolveAudience,
@@ -78,7 +80,7 @@ export async function GET(req: Request) {
 
 // ─── POST /api/agency-admin/messages — envoi individuel ou groupé ─────────────
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   if (!hasPermission(session, "messages:reply")) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
@@ -128,6 +130,14 @@ export async function POST(req: Request) {
       { error: `Maximum ${MAX_BULK_RECIPIENTS} destinataires par envoi` },
       { status: 400 }
     );
+  }
+
+  // Crédit SMS de la saison : seul l'envoi manuel/groupé est plafonné (les SMS
+  // automatiques au pèlerin ne sont jamais bloqués). Les destinataires joignables
+  // uniquement par e-mail ne consomment rien.
+  const creditBlock = await checkSmsCredit(tenantId, estimateSmsSegments(recipients, body));
+  if (creditBlock) {
+    return NextResponse.json({ error: creditBlock, code: "SMS_CREDIT_EXHAUSTED" }, { status: 409 });
   }
 
   const result = await sendBulkSms({

@@ -19,6 +19,18 @@ export function generateTempPassword(): string {
 }
 
 /**
+ * Une session émise AVANT le dernier changement de mot de passe n'est plus valable
+ * (compte piraté, réinitialisation). `iat` du JWT est en secondes (arrondi par
+ * défaut) : on compare à la seconde, sinon le jeton réémis juste après un
+ * changement de mot de passe serait rejeté à tort.
+ */
+export function isSessionRevoked(issuedAtSeconds: unknown, passwordChangedAt: Date | null | undefined): boolean {
+  if (!passwordChangedAt) return false;
+  if (typeof issuedAtSeconds !== "number") return true;
+  return issuedAtSeconds < Math.floor(passwordChangedAt.getTime() / 1000);
+}
+
+/**
  * Valide un nouveau mot de passe.
  * Retourne un message d'erreur français exploitable tel quel, ou null si le
  * mot de passe est acceptable.

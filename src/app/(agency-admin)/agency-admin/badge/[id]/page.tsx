@@ -5,6 +5,14 @@ import { getSession } from "@/lib/session";
 import { isAgencyMember } from "@/lib/permissions";
 import { resolveLogoUrl, themeStyleTag } from "@/lib/tenant-theme";
 import BadgeView from "./BadgeView";
+import { normalizeProgram, type ProgramFlight } from "@/lib/offer-program";
+import { FLIGHT_KIND_LABEL, effectiveFlight, flightKind } from "@/lib/flights";
+
+/** « Charter · KP 123 · 12/05/2027 » — ce que le pèlerin montre à l'aéroport. */
+function badgeFlight(f: ProgramFlight | null) {
+  if (!f) return null;
+  return [FLIGHT_KIND_LABEL[flightKind(f)], f.flightNo, f.date].filter(Boolean).join(" · ");
+}
 
 export default async function BadgePage({
   params,
@@ -36,6 +44,7 @@ export default async function BadgePage({
   });
 
   const res = pilgrim.reservations[0] ?? null;
+  const flights = res ? normalizeProgram(res.offer.data).flights ?? [] : [];
 
   // Passeport du pèlerin : n° + expiration affichés sur le badge
   const passportDoc = await prisma.pilgrimDocument.findFirst({
@@ -78,6 +87,8 @@ export default async function BadgePage({
       currency:      res.offer.currency,
       departureDate: res.offer.departureDate?.toISOString() ?? null,
       returnDate:    res.offer.returnDate?.toISOString()    ?? null,
+      outboundFlight: badgeFlight(effectiveFlight(flights, res, "OUTBOUND")),
+      returnFlight:   badgeFlight(effectiveFlight(flights, res, "RETURN")),
     } : null,
     agency: {
       name:    tenant?.name    ?? "Agence",

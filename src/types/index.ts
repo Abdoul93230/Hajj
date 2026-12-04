@@ -12,7 +12,7 @@ export type Permission =
   | "audit:read";
 
 export type TenantStatus = "ACTIVE" | "SUSPENDED" | "TRIAL" | "CANCELLED";
-export type Plan = "STARTER" | "PRO" | "ENTERPRISE";
+export type { PlanCode as Plan } from "@/lib/plans";
 
 export type TenantTheme = {
   primaryColor?: string;

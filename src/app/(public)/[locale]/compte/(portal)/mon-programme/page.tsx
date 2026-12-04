@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { normalizeProgram, hasProgramContent } from "@/lib/offer-program";
+import { effectiveFlight, flightKind, flightsByDirection } from "@/lib/flights";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -43,6 +44,15 @@ export default async function MonProgrammePage({ params }: Props) {
         reservations.map((r) => {
           const data = normalizeProgram(r.offer.data);
           const hasProgram = hasProgramContent(data);
+          // Le pèlerin ne voit que SES vols : celui de sa rotation (ou l'unique
+          // vol du sens). Sens à plusieurs rotations sans affectation → message.
+          const allFlights = data.flights ?? [];
+          const myFlights = (["OUTBOUND", "RETURN"] as const).flatMap((dir) => {
+            if (flightsByDirection(allFlights, dir).length === 0) return [];
+            const f = effectiveFlight(allFlights, r, dir);
+            return [{ dir, flight: f }];
+          });
+          const ticket = [r.ticketNumber, r.pnr].filter(Boolean).join(" · ");
 
           const dep = r.offer.departureDate;
           const ret = r.offer.returnDate;
@@ -103,43 +113,65 @@ export default async function MonProgrammePage({ params }: Props) {
                 )}
 
                 {/* ── Vols ── */}
-                {(data.flights?.length ?? 0) > 0 && (
+                {myFlights.length > 0 && (
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">
                       ✈ {t("program.flights")}
                     </p>
                     <div className="space-y-2">
-                      {data.flights!.map((f, i) => (
-                        <div
-                          key={i}
-                          className="rounded-xl border border-gray-100 bg-gray-50/60 px-4 py-3 text-sm space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-3 flex-wrap">
-                            <span className="font-semibold text-gray-800">
-                              {f.direction ? (
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 rounded px-1.5 py-0.5 mr-2">
-                                  {f.direction}
-                                </span>
-                              ) : null}
-                              {f.airline ?? "—"} {f.flightNo ? `· ${f.flightNo}` : ""}
+                      {myFlights.map(({ dir, flight: f }) =>
+                        !f ? (
+                          <div
+                            key={dir}
+                            className="rounded-xl border border-dashed border-amber-200 bg-amber-50/60 px-4 py-3 text-sm text-amber-800"
+                          >
+                            <span className="text-[10px] font-bold uppercase tracking-wider mr-2">
+                              {dir === "RETURN" ? t("program.return") : t("program.departure")}
                             </span>
-                            <span className="text-gray-600">
-                              {f.from ?? "—"} → {f.to ?? "—"}
-                            </span>
-                            <span className="text-gray-500 text-xs">
-                              {f.date ?? ""} {f.time ? `· ${f.time}` : ""}
-                              {f.arrivalTime ? ` → ${f.arrivalTime}` : ""}
-                            </span>
+                            {t("program.flightPending")}
                           </div>
-                          {(f.stopover || f.bagageSoute || f.bagageCabine) && (
-                            <div className="flex items-center gap-3 flex-wrap text-xs text-gray-500">
-                              {f.stopover && <span>🛬 {f.stopover}</span>}
-                              {f.bagageSoute && <span>🧳 {f.bagageSoute}</span>}
-                              {f.bagageCabine && <span>🎒 {f.bagageCabine}</span>}
+                        ) : (
+                          <div
+                            key={dir}
+                            className="rounded-xl border border-gray-100 bg-gray-50/60 px-4 py-3 text-sm space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-3 flex-wrap">
+                              <span className="font-semibold text-gray-800">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 rounded px-1.5 py-0.5 mr-2">
+                                  {dir === "RETURN" ? t("program.return") : t("program.departure")}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 mr-2 ${
+                                    flightKind(f) === "CHARTER" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"
+                                  }`}
+                                >
+                                  {flightKind(f) === "CHARTER" ? t("program.charter") : t("program.regular")}
+                                </span>
+                                {f.airline ?? f.operator ?? "—"} {f.flightNo ? `· ${f.flightNo}` : ""}
+                              </span>
+                              <span className="text-gray-600">
+                                {f.from ?? "—"} → {f.to ?? "—"}
+                              </span>
+                              <span className="text-gray-500 text-xs">
+                                {f.date ?? ""} {f.time ? `· ${f.time}` : ""}
+                                {f.arrivalTime ? ` → ${f.arrivalTime}` : ""}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      ))}
+                            {(f.stopover || f.bagageSoute || f.bagageCabine) && (
+                              <div className="flex items-center gap-3 flex-wrap text-xs text-gray-500">
+                                {f.stopover && <span>🛬 {f.stopover}</span>}
+                                {f.bagageSoute && <span>🧳 {f.bagageSoute}</span>}
+                                {f.bagageCabine && <span>🎒 {f.bagageCabine}</span>}
+                              </div>
+                            )}
+                            {flightKind(f) === "REGULAR" && ticket && (
+                              <p className="text-xs text-gray-700">
+                                🎫 {t("program.ticket")} : <span className="font-mono font-semibold">{ticket}</span>
+                              </p>
+                            )}
+                          </div>
+                        )
+                      )}
                     </div>
                   </div>
                 )}

@@ -4,6 +4,9 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import CreateVoyageModal from "./CreateVoyageModal";
 import ProgramModal from "./ProgramModal";
+import FlightAssignments from "./FlightAssignments";
+import { normalizeProgram } from "@/lib/offer-program";
+import { TRANSPORT_LABEL, transportMode } from "@/lib/flights";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,6 +49,18 @@ type PilgrimBrief = {
   photoUrl: string | null;
   reservationId?: string;
   totalAmount?: number | null;
+  outboundFlightId?: string | null;
+  returnFlightId?: string | null;
+  ticketNumber?: string | null;
+  pnr?: string | null;
+  passportNumberKnown?: boolean;
+  paymentStatus?: "paid" | "partial" | "none";
+};
+
+const TRANSPORT_BADGE: Record<string, string> = {
+  CHARTER: "bg-violet-50 text-violet-700",
+  REGULAR: "bg-sky-50 text-sky-700",
+  MIXED: "bg-indigo-50 text-indigo-700",
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -455,6 +470,7 @@ function VoyageRowWithPanel({
   const hasDates = !!offer.departureDate && !!offer.returnDate;
   const durationDays = hasDates ? getDurationDays(offer.departureDate!, offer.returnDate!) : null;
   const pct = offer.maxCapacity > 0 ? Math.min(100, (offer.confirmedCount / offer.maxCapacity) * 100) : 0;
+  const transport = transportMode(normalizeProgram(offer.data).flights ?? []);
 
   return (
     <>
@@ -473,6 +489,11 @@ function VoyageRowWithPanel({
               <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeClass}`}>
                 {badgeLabel}
               </span>
+              {transport && (
+                <span className={`ml-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${TRANSPORT_BADGE[transport]}`}>
+                  ✈ {TRANSPORT_LABEL[transport]}
+                </span>
+              )}
               {offer.provisional && (
                 <span className="ml-1.5 inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-orange-50 text-orange-600">
                   Provisoire
@@ -614,6 +635,7 @@ function PilgrimsPanel({
   const [enrolling, setEnrolling] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [panelError, setPanelError] = useState("");
+  const flights = useMemo(() => normalizeProgram(offer.data).flights ?? [], [offer.data]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -727,8 +749,19 @@ function PilgrimsPanel({
         </div>
       ) : (
         <>
-          {/* Liste des inscrits */}
-          {enrolled.length === 0 ? (
+          {/* Liste des inscrits : avec vols → affectation par vol + manifestes */}
+          {flights.length > 0 ? (
+            <div className="mb-4">
+              <FlightAssignments
+                offerId={offer.id}
+                flights={flights}
+                enrolled={enrolled}
+                onRemove={remove}
+                removingId={removing}
+                onChanged={loadData}
+              />
+            </div>
+          ) : enrolled.length === 0 ? (
             <p className="text-gray-400 text-sm italic py-2">Aucun pèlerin inscrit sur ce voyage.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">

@@ -113,7 +113,8 @@ export async function POST(req: Request) {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: hash },
+        // La date révoque les sessions déjà ouvertes (voir getSession).
+        data: { password: hash, passwordChangedAt: new Date(), passwordChangedBy: user.id },
       }),
       prisma.passwordResetOtp.update({
         where: { id: otp.id },

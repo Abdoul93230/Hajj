@@ -42,6 +42,8 @@ type Props = {
     total: number;
     lastSentAt: string | null;
   };
+  /** Crédit SMS de la saison (null = pas de plafond). */
+  credit: { used: number; limit: number; remaining: number; low: boolean; periodEnd: string | null } | null;
   sender: string;
   configured: boolean;
   initialPilgrimId?: string;
@@ -55,6 +57,36 @@ const STATUS_STYLES: Record<string, string> = {
   FAILED: "bg-red-50 text-red-700 border-red-200",
   SKIPPED: "bg-amber-50 text-amber-700 border-amber-200",
 };
+
+function SmsCreditCard({ credit }: { credit: NonNullable<Props["credit"]> }) {
+  const pct = credit.limit > 0 ? Math.min(100, Math.round((credit.used / credit.limit) * 100)) : 100;
+  const empty = credit.remaining <= 0;
+  const bar = empty ? "bg-red-500" : credit.low ? "bg-amber-500" : "bg-emerald-500";
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs uppercase tracking-wide text-gray-500">SMS inclus dans votre saison</p>
+        <p className="text-sm text-gray-700">
+          <strong>{credit.used}</strong> / {credit.limit} utilisés ·{" "}
+          <span className={empty ? "font-semibold text-red-600" : credit.low ? "font-semibold text-amber-600" : ""}>
+            {credit.remaining} restant{credit.remaining > 1 ? "s" : ""}
+          </span>
+          {credit.periodEnd && (
+            <span className="text-gray-400"> · jusqu&apos;au {new Date(credit.periodEnd).toLocaleDateString("fr-FR")}</span>
+          )}
+        </p>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
+        <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-gray-500">
+        {empty
+          ? "Crédit épuisé : les envois groupés par SMS sont suspendus. Les SMS automatiques à vos pèlerins (inscription, versements) continuent, et les pèlerins sans numéro nigérien reçoivent toujours un e-mail."
+          : "Les SMS automatiques (inscription, versements) et vos envois groupés utilisent ce crédit. Les e-mails sont illimités."}
+      </p>
+    </div>
+  );
+}
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "error" | "warn" }) {
   const color =
@@ -72,6 +104,7 @@ export default function MessagesClient({
   voyages,
   initialMessages,
   counters,
+  credit,
   sender,
   configured,
   initialPilgrimId,
@@ -170,7 +203,16 @@ export default function MessagesClient({
     ]
       .filter(Boolean)
       .join(" + ");
-    const cost = credits > 0 ? ` — ${credits} crédit(s) SMS` : "";
+    if (credit && credits > credit.remaining) {
+      setFeedback({
+        tone: "error",
+        text:
+          `Crédit SMS insuffisant : cet envoi nécessite ${credits} SMS, il vous en reste ${credit.remaining}. ` +
+          "Réduisez la sélection, ou passez par l'e-mail ou WhatsApp. La plateforme peut aussi ajouter du crédit.",
+      });
+      return;
+    }
+    const cost = credits > 0 ? ` — ${credits} SMS sur votre crédit` : "";
     if (!window.confirm(`Envoyer à ${recipients.length} destinataires — ${label}${cost} ?`)) {
       return;
     }
@@ -230,6 +272,8 @@ export default function MessagesClient({
           expédiés.
         </div>
       )}
+
+      {credit && <SmsCreditCard credit={credit} />}
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="SMS ce mois" value={counters.month} />

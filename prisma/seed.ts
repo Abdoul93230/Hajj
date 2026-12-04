@@ -143,7 +143,7 @@ async function main() {
       slug: "__platform__",
       name: "Hajj Platform",
       email: "platform@hajj-platform.com",
-      plan: "ENTERPRISE",
+      plan: "NETWORK",
       status: "PLATFORM",
     },
   });

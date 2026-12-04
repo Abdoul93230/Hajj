@@ -7,7 +7,7 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
   const { id } = await params;
@@ -71,7 +71,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
   const { id } = await params;

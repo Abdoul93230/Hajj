@@ -9,6 +9,8 @@ type LogActionParams = {
   before?: object;
   after?: object;
   ip?: string;
+  /** Agence concernée quand elle diffère de celle de l'auteur (actions superadmin). */
+  tenantId?: string;
 };
 
 export async function logAction({
@@ -19,11 +21,12 @@ export async function logAction({
   before,
   after,
   ip,
+  tenantId,
 }: LogActionParams) {
   try {
     await prisma.auditLog.create({
       data: {
-        tenantId: session.tenantId,
+        tenantId: tenantId ?? session.tenantId,
         userId: session.id,
         userEmail: session.email,
         userName: session.name,

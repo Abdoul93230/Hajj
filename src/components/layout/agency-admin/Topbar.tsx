@@ -23,6 +23,7 @@ const PAGE_TITLES: Record<string, string> = {
   "payments":   "Paiements",
   "change-password": "Changer mon mot de passe",
   "personalisation": "Personnalisation",
+  "abonnement": "Mon abonnement",
 };
 
 function getPageTitle(pathname: string): string {

@@ -13,7 +13,9 @@
     "bootstrap": "tsx --env-file=.env prisma/bootstrap.ts",
     "seed:programs": "tsx --env-file=.env prisma/seed-programs.ts",
     "fix:documents": "tsx --env-file=.env prisma/fix-document-extensions.ts",
-    "fix:photos": "tsx --env-file=.env prisma/fix-photo-urls.ts"
+    "fix:photos": "tsx --env-file=.env prisma/fix-photo-urls.ts",
+    "compliance:subscriptions": "tsx --env-file=.env prisma/subscriptions-compliance.ts",
+    "compliance:subscriptions:prod": "tsx prisma/subscriptions-compliance.ts"
   },
   "prisma": {
     "seed": "tsx --env-file=.env prisma/seed.ts"

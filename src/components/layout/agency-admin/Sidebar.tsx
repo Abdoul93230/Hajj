@@ -27,6 +27,7 @@ export default function AgencyAdminSidebar({
   tenantSlug,
   logoUrl,
   selfPersonalisation,
+  showSubscription,
 }: {
   user: { name: string; email: string; role: UserRole };
   tenantName: string;
@@ -34,6 +35,8 @@ export default function AgencyAdminSidebar({
   logoUrl?: string | null;
   /** true = la plateforme a ouvert la personnalisation à cette agence. */
   selfPersonalisation?: boolean;
+  /** Entrée « Abonnement » (formule, quotas, échéance) — admin uniquement. */
+  showSubscription?: boolean;
 }) {
   const pathname = usePathname();
   const base = "/agency-admin";
@@ -42,10 +45,16 @@ export default function AgencyAdminSidebar({
   // « Personnalisation » n'apparaît que si le superadmin l'a activée pour CETTE
   // agence (Tenant.selfPersonalization) ET pour l'ADMIN de l'agence (un agent ne
   // personnalise pas) — voir /agency-admin/personalisation.
-  const items =
-    selfPersonalisation && user.role === "AGENCY_ADMIN"
-      ? [...NAV, { href: "/personalisation", label: "Personnalisation", Icon: PersonalisationIcon }]
-      : NAV;
+  const isAdmin = user.role === "AGENCY_ADMIN";
+  const items = [
+    ...NAV,
+    ...(selfPersonalisation && isAdmin
+      ? [{ href: "/personalisation", label: "Personnalisation", Icon: PersonalisationIcon }]
+      : []),
+    ...(showSubscription && isAdmin
+      ? [{ href: "/abonnement", label: "Abonnement", Icon: SubscriptionIcon }]
+      : []),
+  ];
 
   function isActive(href: string) {
     const full = `${base}${href}`;
@@ -194,6 +203,9 @@ function DocumentsIcon({ active }: { active: boolean }) {
 }
 function MessagesIcon({ active }: { active: boolean }) {
   return <NavIcon active={active} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />;
+}
+function SubscriptionIcon({ active }: { active: boolean }) {
+  return <NavIcon active={active} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />;
 }
 function PersonalisationIcon({ active }: { active: boolean }) {
   return (

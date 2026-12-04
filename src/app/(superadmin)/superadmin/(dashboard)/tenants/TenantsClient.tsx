@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CreateTenantModal from "./CreateTenantModal";
+import { ACCESS_BADGE, planBadge } from "./access-badge";
+import { PLANS, PLAN_CODES, normalizePlan } from "@/lib/plans";
 
 type Tenant = {
   id: string;
@@ -17,13 +19,22 @@ type Tenant = {
   status: string;
   createdAt: string;
   _count: { users: number; reservations: number };
+  /** Calculé côté serveur depuis les abonnements (src/lib/subscription.ts). */
+  access?: {
+    state: string;
+    renewalDue: boolean;
+    daysLeft: number | null;
+    seasonYear: number | null;
+    endsAt: string | null;
+  };
 };
 
-const PLAN_LABELS: Record<string, string> = {
-  STARTER: "Starter",
-  PRO: "Pro",
-  ENTERPRISE: "Enterprise",
-};
+/** Agence à relancer : échéance proche, délai de grâce ou lecture seule. */
+function needsFollowUp(t: Tenant) {
+  const a = t.access;
+  return !!a && (a.state === "GRACE" || a.state === "EXPIRED" || a.renewalDue);
+}
+
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   ACTIVE:    { label: "Active",    cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
@@ -32,11 +43,6 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: "Annulée",   cls: "bg-gray-500/15 text-gray-400 border border-gray-500/30" },
 };
 
-const PLAN_MAP: Record<string, { cls: string }> = {
-  STARTER:    { cls: "bg-gray-700 text-gray-300" },
-  PRO:        { cls: "bg-amber-500/15 text-amber-400" },
-  ENTERPRISE: { cls: "bg-purple-500/15 text-purple-400" },
-};
 
 const COUNTRY_MAP: Record<string, string> = {
   NE: "🇳🇪 Niger",
@@ -80,6 +86,7 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [filterPlan, setFilterPlan] = useState("ALL");
+  const [filterAccess, setFilterAccess] = useState("ALL");
   const [showCreate, setShowCreate] = useState(false);
   const [changingStatus, setChangingStatus] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Tenant | null>(null);
@@ -98,7 +105,9 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
 
   const filtered = tenants.filter((t) => {
     if (filterStatus !== "ALL" && t.status !== filterStatus) return false;
-    if (filterPlan !== "ALL" && t.plan !== filterPlan) return false;
+    if (filterPlan !== "ALL" && normalizePlan(t.plan) !== filterPlan) return false;
+    if (filterAccess === "FOLLOW_UP" && !needsFollowUp(t)) return false;
+    if (filterAccess !== "ALL" && filterAccess !== "FOLLOW_UP" && t.access?.state !== filterAccess) return false;
     if (search) {
       const q = search.toLowerCase();
       if (!t.name.toLowerCase().includes(q) && !t.slug.toLowerCase().includes(q) && !t.email.toLowerCase().includes(q)) return false;
@@ -120,17 +129,6 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
       }
     } finally {
       setChangingStatus(null);
-    }
-  }
-
-  async function changePlan(tenant: Tenant, plan: string) {
-    const res = await fetch(`/api/superadmin/tenants/${tenant.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan }),
-    });
-    if (res.ok) {
-      setTenants((prev) => prev.map((t) => t.id === tenant.id ? { ...t, plan } : t));
     }
   }
 
@@ -204,7 +202,7 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: "Actives",    val: countByStatus.ACTIVE    ?? 0, cls: "text-emerald-400" },
-          { label: "Essai",      val: countByStatus.TRIAL     ?? 0, cls: "text-blue-400" },
+          { label: "À relancer", val: tenants.filter(needsFollowUp).length, cls: "text-orange-400" },
           { label: "Suspendues", val: countByStatus.SUSPENDED ?? 0, cls: "text-red-400" },
           { label: "Total",      val: tenants.length,               cls: "text-amber-400" },
         ].map((s) => (
@@ -244,9 +242,20 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
           className="bg-gray-800 border border-gray-700 text-gray-300 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
         >
           <option value="ALL">Tous les plans</option>
-          <option value="STARTER">Starter</option>
-          <option value="PRO">Pro</option>
-          <option value="ENTERPRISE">Enterprise</option>
+          {PLAN_CODES.map((code) => (
+            <option key={code} value={code}>{PLANS[code].name}</option>
+          ))}
+        </select>
+        <select
+          value={filterAccess}
+          onChange={(e) => setFilterAccess(e.target.value)}
+          className="bg-gray-800 border border-gray-700 text-gray-300 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+        >
+          <option value="ALL">Tous les abonnements</option>
+          <option value="FOLLOW_UP">À relancer</option>
+          {Object.entries(ACCESS_BADGE).map(([k, v]) => (
+            <option key={k} value={k}>{v.label}</option>
+          ))}
         </select>
       </div>
 
@@ -258,7 +267,8 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
               <tr className="border-b border-gray-700">
                 <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-5 py-3.5">Agence</th>
                 <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Pays</th>
-                <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Plan</th>
+                <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Formule</th>
+                <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Abonnement</th>
                 <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Statut</th>
                 <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Utilisateurs</th>
                 <th className="text-left text-gray-400 text-xs font-semibold uppercase tracking-wider px-4 py-3.5">Réservations</th>
@@ -269,14 +279,14 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
             <tbody className="divide-y divide-gray-700/60">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center text-gray-500 text-sm py-12">
+                  <td colSpan={9} className="text-center text-gray-500 text-sm py-12">
                     Aucune agence trouvée
                   </td>
                 </tr>
               ) : (
                 filtered.map((t) => {
                   const statusInfo = STATUS_MAP[t.status] ?? STATUS_MAP.ACTIVE;
-                  const planInfo = PLAN_MAP[t.plan] ?? PLAN_MAP.STARTER;
+                  const planInfo = planBadge(t.plan);
                   return (
                     <tr key={t.id} className="hover:bg-gray-750 transition-colors group">
                       {/* Agence */}
@@ -293,17 +303,15 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
                       <td className="px-4 py-4 text-gray-300 text-sm">
                         {COUNTRY_MAP[t.country] ?? t.country}
                       </td>
-                      {/* Plan */}
+                      {/* Formule — reflet de l'abonnement en cours (non modifiable ici) */}
                       <td className="px-4 py-4">
-                        <select
-                          value={t.plan}
-                          onChange={(e) => changePlan(t, e.target.value)}
-                          className={`text-xs font-semibold rounded-lg px-2.5 py-1 border-0 cursor-pointer focus:outline-none ${planInfo.cls}`}
-                        >
-                          {Object.entries(PLAN_LABELS).map(([val, label]) => (
-                            <option key={val} value={val}>{label}</option>
-                          ))}
-                        </select>
+                        <span className={`text-xs font-semibold rounded-lg px-2.5 py-1 whitespace-nowrap ${planInfo.pill}`}>
+                          {planInfo.label}
+                        </span>
+                      </td>
+                      {/* Abonnement */}
+                      <td className="px-4 py-4">
+                        <AccessCell access={t.access} />
                       </td>
                       {/* Statut */}
                       <td className="px-4 py-4">
@@ -459,6 +467,31 @@ export default function TenantsClient({ initialTenants }: { initialTenants: Tena
             )}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function AccessCell({ access }: { access: Tenant["access"] }) {
+  if (!access) return <span className="text-gray-600 text-xs">—</span>;
+  const badge = ACCESS_BADGE[access.state] ?? ACCESS_BADGE.UNREGULATED;
+  const lastDay = access.endsAt
+    ? new Date(new Date(access.endsAt).getTime() - 1).toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : null;
+  return (
+    <div>
+      <span className={`inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badge.cls}`}>
+        {badge.label}
+      </span>
+      {lastDay && (
+        <p className={`text-[11px] mt-1 whitespace-nowrap ${access.renewalDue ? "text-orange-400" : "text-gray-500"}`}>
+          {access.state === "ACTIVE" || access.state === "TRIAL" ? "Jusqu'au" : "Échu le"} {lastDay}
+          {access.state === "GRACE" && access.daysLeft !== null && ` · ${access.daysLeft} j de grâce`}
+        </p>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { isAgencyMember } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import PilgrimsClient from "./PilgrimsClient";
+import { checkPilgrimCapacity, formatPeriod, getQuotaAt, pilgrimRegistrationDate } from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Gestion des Pèlerins" };
 
@@ -63,6 +64,14 @@ export default async function PilgrimsPage() {
     orderBy: { createdAt: "desc" },
   });
 
+  // ── Quota de l'abonnement couvrant une inscription dans la saison affichée
+  //    (même date et même contrôle que l'API de création) ──────────────────
+  const registrationDate = pilgrimRegistrationDate(selectedYear);
+  const [periodQuota, blocked] = await Promise.all([
+    getQuotaAt(tenantId, registrationDate),
+    checkPilgrimCapacity(tenantId, registrationDate),
+  ]);
+
   // ── Serialize (convert Date objects to ISO strings) ───────────────────────
   const serializedPilgrims = pigrims.map((p) => ({
     ...p,
@@ -104,6 +113,12 @@ export default async function PilgrimsPage() {
       offers={serializedOffers}
       selectedYear={selectedYear}
       tenantSlug={tenantSlug}
+      quota={{
+        used: periodQuota.used,
+        limit: periodQuota.limit,
+        period: periodQuota.subscription ? formatPeriod(periodQuota.subscription) : null,
+        blockedReason: blocked?.message ?? null,
+      }}
     />
   );
 }

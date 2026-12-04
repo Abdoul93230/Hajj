@@ -70,7 +70,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   }
 }
 
-// PATCH — modifier une agence (plan, status, infos)
+// PATCH — modifier une agence (statut, infos). La formule ne se change plus
+// ici : elle découle de l'abonnement (voir ./subscriptions), source de vérité.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session || !isSuperAdmin(session)) {
@@ -81,7 +82,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   try {
     const body = await req.json();
-    const { name, email, phone, address, country, plan, status, selfPersonalization } = body;
+    const { name, email, phone, address, country, status, selfPersonalization } = body;
 
     // Vérifier que ce n'est pas le tenant platform
     const tenant = await prisma.tenant.findUnique({ where: { id } });
@@ -97,7 +98,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         ...(phone !== undefined && { phone }),
         ...(address !== undefined && { address }),
         ...(country && { country }),
-        ...(plan && { plan }),
         ...(status && { status }),
         // Personnalisation autonome (couleurs, logo, images, textes) accordée à
         // cette agence. On n'accepte qu'un booléen explicite.
@@ -198,6 +198,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       prisma.contactMessage.deleteMany({ where: { tenantId: id } }),
       prisma.review.deleteMany({ where: { tenantId: id } }),
       prisma.passwordResetOtp.deleteMany({ where: { tenantId: id } }),
+      prisma.subscription.deleteMany({ where: { tenantId: id } }),
       prisma.auditLog.deleteMany({ where: { tenantId: id } }),
       prisma.user.deleteMany({ where: { tenantId: id } }),
       prisma.tenant.delete({ where: { id } }),

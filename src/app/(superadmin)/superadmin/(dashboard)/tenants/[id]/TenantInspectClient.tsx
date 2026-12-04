@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { planBadge } from "../access-badge";
 
 type Pilgrim = {
   id: string;
@@ -63,11 +64,6 @@ const STATUS_PILGRIM: Record<string, { label: string; cls: string }> = {
   VISA_OK:    { label: "Visa OK",     cls: "bg-emerald-500/15 text-emerald-400" },
 };
 
-const PLAN_MAP: Record<string, { label: string; cls: string }> = {
-  STARTER:    { label: "Starter",    cls: "bg-gray-700 text-gray-300" },
-  PRO:        { label: "Pro",        cls: "bg-amber-500/15 text-amber-400" },
-  ENTERPRISE: { label: "Enterprise", cls: "bg-purple-500/15 text-purple-400" },
-};
 
 const COUNTRY_FLAG: Record<string, string> = {
   NE: "🇳🇪", ML: "🇲🇱", SN: "🇸🇳", GN: "🇬🇳", CI: "🇨🇮",
@@ -95,7 +91,7 @@ export default function TenantInspectClient({
   tenant, year, availableYears, stats, pilgrimsByStatus, recentPilgrims, recentOffers,
 }: Props) {
   const router = useRouter();
-  const plan = PLAN_MAP[tenant.plan] ?? PLAN_MAP.STARTER;
+  const plan = planBadge(tenant.plan);
 
   function changeYear(y: number) {
     router.push(`/superadmin/tenants/${tenant.id}?year=${y}`);
@@ -147,7 +143,7 @@ export default function TenantInspectClient({
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-white text-xl font-bold">{tenant.name}</h1>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${plan.cls}`}>{plan.label}</span>
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${plan.pill}`}>{plan.label}</span>
               {tenant.status === "SUSPENDED" && (
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400">Suspendue</span>
               )}

@@ -415,7 +415,10 @@
       "Very well organized. The hotels were close to the Haram, the guides very competent. I'm going back next year with them.",
       "Transparent pricing, no hidden fees. The team is available at all times. Unforgettable first Umrah!"
     ],
-    "closed": "Booking closed"
+    "closed": "Booking closed",
+    "charter": "Charter flight",
+    "regular": "Scheduled flight",
+    "rotations": "{count} rotations available"
   },
   "about": {
     "title": "About Us",
@@ -991,6 +994,8 @@
       "CNI": "National ID",
       "VISA": "Visa",
       "PHOTO": "Photo",
+      "VACCINE": "Vaccination record",
+      "MEDICAL": "Medical certificate",
       "OTHER": "Other",
       "goToDocuments": "Manage my documents",
       "optional": "Optional",
@@ -1059,7 +1064,11 @@
       "callAgency": "Call the agency",
       "notIncluded": "Not included",
       "documents": "Required documents",
-      "highlights": "Highlights"
+      "highlights": "Highlights",
+      "charter": "Charter flight",
+      "regular": "Scheduled flight",
+      "ticket": "Ticket",
+      "flightPending": "Your flight (rotation) will be confirmed by the agency."
     },
     "voyages": {
       "sections": {

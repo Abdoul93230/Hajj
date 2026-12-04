@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requirePilgrimSession } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
+import { getTenantAccess } from "@/lib/subscription";
 
 const CATEGORY_PRICE: Record<string, "priceAdult" | "priceChild" | "priceBaby" | "priceCouple"> = {
   ADULT: "priceAdult",
@@ -38,6 +39,20 @@ export async function POST(req: Request) {
   const priceKey = CATEGORY_PRICE[category];
   if (!priceKey) {
     return NextResponse.json({ error: "Catégorie invalide" }, { status: 400 });
+  }
+
+  // Agence en lecture seule (abonnement échu) : elle ne pourrait pas traiter
+  // la demande. Le portail du pèlerin, lui, reste entièrement consultable.
+  const access = await getTenantAccess(tenantId);
+  if (!access.canWrite) {
+    return NextResponse.json(
+      {
+        error:
+          "Les réservations en ligne sont momentanément fermées. Contactez directement l'agence.",
+        code: "REGISTRATION_CLOSED",
+      },
+      { status: 403 }
+    );
   }
 
   // Le voyage doit appartenir à l'agence du pèlerin et être actif

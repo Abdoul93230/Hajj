@@ -41,7 +41,10 @@ export type { SmsRecipient, SmsSource, SmsStatus } from "@/lib/sms-segments";
  * Service SMS : la logique métier au-dessus du transport (`src/lib/sms.ts`).
  *  - journalise CHAQUE tentative dans SmsMessage (page agence + compteurs superadmin)
  *  - ne bloque JAMAIS une action métier : les automatismes sont planifiés via after()
- *  - 2 automatismes : création de compte pèlerin (2 SMS) et versement (2 SMS)
+ *  - 2 automatismes : création de compte pèlerin et versement — 1 SMS au
+ *    pèlerin (inclus dans le crédit de la saison, jamais bloqué) + une copie à
+ *    l'agence PAR E-MAIL (l'agence voit déjà tout dans son tableau de bord : on
+ *    n'y dépense pas de SMS)
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -123,6 +126,8 @@ export async function deliverSms(opts: {
   sentByName?: string | null;
   /** Nom de l'agence (objet des emails de repli). */
   tenantName?: string;
+  /** Objet de l'email de repli (défaut : « Message de votre agence »). */
+  emailSubject?: string;
 }): Promise<SmsSendResult> {
   const db = prisma as Db;
   const config = getSmsConfig();
@@ -188,7 +193,7 @@ export async function deliverSms(opts: {
         to: email,
         userName: name,
         tenantName: agencyName,
-        subject: "Message de votre agence",
+        subject: opts.emailSubject ?? "Message de votre agence",
         text: content,
       });
       await insertLog(db, {
@@ -222,28 +227,14 @@ export async function deliverSms(opts: {
  *  - plafond MAX_BULK_RECIPIENTS
  *  - envoi séquentiel (un appel opérateur par destinataire)
  */
-export async function sendBulkSms(opts: {
-  tenantId: string;
-  recipients: SmsRecipient[];
-  body: string;
-  source: SmsSource;
-  sentById?: string | null;
-  sentByName?: string | null;
-}): Promise<SmsBatchResult> {
-  const batchId = newBatchId();
-
-  // Nom de l'agence une seule fois (objet des emails de repli)
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: opts.tenantId },
-    select: { name: true },
-  });
-  const tenantName = tenant?.name ?? "Votre agence";
-
-  // Déduplication : un même numéro nigérien = un SMS, un même email = un email
+/**
+ * Déduplication d'une liste de destinataires : un même numéro nigérien = un
+ * SMS, un même email = un email.
+ */
+export function dedupeRecipients(recipients: SmsRecipient[]): SmsRecipient[] {
   const seen = new Set<string>();
   const unique: SmsRecipient[] = [];
-
-  for (const recipient of opts.recipients) {
+  for (const recipient of recipients) {
     const phone = normalizePhone(recipient.phone);
     const email = String(recipient.email ?? "").trim().toLowerCase();
     const key = phone && isNigerNumber(phone)
@@ -255,6 +246,43 @@ export async function sendBulkSms(opts: {
     seen.add(key);
     unique.push(recipient);
   }
+  return unique;
+}
+
+/**
+ * SMS facturés qu'un envoi groupé consommera : destinataires joignables par
+ * SMS (+227) × segments du message. Sert au contrôle du crédit SMS.
+ */
+export function estimateSmsSegments(recipients: SmsRecipient[], body: string): number {
+  if (!isSmsConfigured()) return 0;
+  const smsRecipients = dedupeRecipients(recipients)
+    .slice(0, MAX_BULK_RECIPIENTS)
+    .filter((r) => {
+      const phone = normalizePhone(r.phone);
+      return Boolean(phone && isNigerNumber(phone));
+    }).length;
+  return smsRecipients * countSmsSegments(String(body ?? "").trim());
+}
+
+export async function sendBulkSms(opts: {
+  tenantId: string;
+  recipients: SmsRecipient[];
+  body: string;
+  source: SmsSource;
+  sentById?: string | null;
+  sentByName?: string | null;
+  emailSubject?: string;
+}): Promise<SmsBatchResult> {
+  const batchId = newBatchId();
+
+  // Nom de l'agence une seule fois (objet des emails de repli)
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: opts.tenantId },
+    select: { name: true },
+  });
+  const tenantName = tenant?.name ?? "Votre agence";
+
+  const unique = dedupeRecipients(opts.recipients);
 
   const limited = unique.slice(0, MAX_BULK_RECIPIENTS);
   const results: SmsSendResult[] = [];
@@ -270,6 +298,7 @@ export async function sendBulkSms(opts: {
         sentById: opts.sentById,
         sentByName: opts.sentByName,
         tenantName,
+        emailSubject: opts.emailSubject,
       })
     );
   }
@@ -340,8 +369,9 @@ export async function resolveAudience(
 }
 
 /**
- * Destinataires « côté agence » (copie des automatismes) : le numéro de
- * l'agence, puis les administrateurs actifs ayant un numéro.
+ * Destinataires « côté agence » (copie des automatismes) : l'agence, puis ses
+ * administrateurs et agents actifs. La copie part PAR E-MAIL uniquement (le
+ * numéro n'est pas transmis) : aucun SMS n'est consommé pour l'agence.
  */
 export async function resolveAgencyRecipients(tenantId: string): Promise<SmsRecipient[]> {
   const [tenant, admins] = await Promise.all([
@@ -353,9 +383,9 @@ export async function resolveAgencyRecipients(tenantId: string): Promise<SmsReci
   ]);
 
   const list: SmsRecipient[] = [];
-  if (tenant) list.push({ name: tenant.name, phone: tenant.phone, email: tenant.email });
+  if (tenant) list.push({ name: tenant.name, phone: null, email: tenant.email });
   for (const admin of admins) {
-    list.push({ userId: admin.id, name: admin.name, phone: admin.phone, email: admin.email });
+    list.push({ userId: admin.id, name: admin.name, phone: null, email: admin.email });
   }
   return list;
 }
@@ -627,9 +657,10 @@ export async function getSmsStatsByTenant(
 // Automatismes (planifiés via after() : jamais bloquants)
 
 /**
- * Automatisme 1 — création d'un compte pèlerin : 2 SMS.
- *  1. au pèlerin (bienvenue + invitation à compléter son dossier)
- *  2. à l'agence (nouveau pèlerin, avec son numéro et l'origine)
+ * Automatisme 1 — création d'un compte pèlerin.
+ *  1. au pèlerin : 1 SMS (bienvenue + invitation à compléter son dossier),
+ *     tenu sous 160 caractères GSM-7 pour n'être facturé qu'une fois
+ *  2. à l'agence : e-mail (nouveau pèlerin, avec son numéro et l'origine)
  * `source` indique qui a créé le compte : "ADMIN" (espace agence) ou "PORTAL".
  */
 export function notifyAccountCreated(opts: {
@@ -656,13 +687,13 @@ export function notifyAccountCreated(opts: {
           email: opts.pilgrim.email,
         },
         body:
-          `${agency} : bienvenue ${opts.pilgrim.name} ! Votre compte pèlerin est créé. ` +
-          "Complétez votre dossier pour finaliser votre inscription.",
+          `${agency} : bienvenue ${opts.pilgrim.name}, votre compte pèlerin est créé. ` +
+          "Complétez votre dossier en ligne.",
         source: "ACCOUNT",
         tenantName: agency,
       });
 
-      // 2. SMS à l'agence
+      // 2. Copie à l'agence (e-mail)
       const recipients = await resolveAgencyRecipients(opts.tenantId);
       const origin =
         opts.source === "PORTAL"
@@ -677,6 +708,7 @@ export function notifyAccountCreated(opts: {
         recipients,
         body,
         source: "ACCOUNT",
+        emailSubject: `Nouveau pèlerin : ${opts.pilgrim.name}`,
       });
     } catch {
       // Un SMS raté ne doit jamais faire échouer la création du compte
@@ -685,9 +717,9 @@ export function notifyAccountCreated(opts: {
 }
 
 /**
- * Automatisme 2 — versement enregistré : 2 SMS.
- *  1. au pèlerin (montant reçu + solde restant)
- *  2. à l'agence (confirmation du versement)
+ * Automatisme 2 — versement enregistré.
+ *  1. au pèlerin : 1 SMS (montant reçu + solde restant)
+ *  2. à l'agence : e-mail (confirmation du versement)
  */
 export function notifyPaymentReceived(opts: {
   tenantId: string;
@@ -728,7 +760,7 @@ export function notifyPaymentReceived(opts: {
         tenantName: agency,
       });
 
-      // 2. SMS à l'agence
+      // 2. Copie à l'agence (e-mail)
       const recipients = await resolveAgencyRecipients(opts.tenantId);
       const body =
         `${isRefund ? "Remboursement" : "Versement"} de ${opts.pilgrim.name} : ${amountLabel}` +
@@ -740,6 +772,7 @@ export function notifyPaymentReceived(opts: {
         recipients,
         body,
         source: "PAYMENT",
+        emailSubject: `${isRefund ? "Remboursement" : "Versement"} enregistré : ${opts.pilgrim.name}`,
       });
     } catch {
       // Un SMS raté ne doit jamais faire échouer l'enregistrement du versement

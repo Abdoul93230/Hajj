@@ -129,60 +129,73 @@
     "note": "The platform's main domain shows this page instead: agencies, plans and access to the workspaces."
   },
   "plans": {
-    "title": "Clear plans, tailored to your season",
-    "subtitle": "Transparent pricing per Hajj & Umrah season. Choose the pack that fits your pilgrim volume.",
-    "badge": "Most popular",
-    "cta": "Choose this plan",
-    "note": "💡 SMS top-ups available anytime. Pilgrim quotas can be extended mid-season.",
-    "items": [
-      {
-        "name": "Discovery Pack",
-        "tagline": "For small agencies or a first risk-free season / Umrah.",
-        "price": "55 000 FCFA",
-        "period": "/ season",
-        "points": [
-          "Up to 40 pilgrims per season",
-          "150 SMS included (registrations & receipts)",
-          "Standard agency website (agency.hajj-e.com)",
-          "Registry, packages, schedules & payments",
-          "Official printable receipts with balance due",
-          "1 administrator + 1 agent account",
-          "Email & WhatsApp support"
-        ]
-      },
-      {
-        "name": "Pro Brand Pack",
-        "tagline": "The standard package for regular Hajj quotas in Niger.",
-        "price": "85 000 FCFA",
-        "period": "/ season",
-        "points": [
-          "Up to 120 pilgrims per season",
-          "400 SMS included (payments, alerts & reminders)",
-          "Self-personalization (colours, photos, texts)",
-          "Pilgrim badges with emergency QR Code (Mina / Medina)",
-          "Trilingual online pilgrim portal (FR / AR / EN)",
-          "Customer reviews & pilgrim tools (Qibla, rites)",
-          "Up to 4 team accounts (admin + agents)",
-          "Fast lists export"
-        ]
-      },
-      {
-        "name": "Elite Network Pack",
-        "tagline": "For large-scale Hajj & Umrah travel operators.",
-        "price": "100 000 FCFA",
-        "period": "/ season",
-        "points": [
-          "Unlimited pilgrims (300+ pilgrims)",
-          "800 SMS included + preferred top-up rates",
-          "Custom domain name included (e.g. myagency.ne)",
-          "100% White label (no platform branding)",
-          "Online booking with self-service pilgrim signup",
-          "Official COHO / GAHO format list exports",
-          "Unlimited team accounts with role management",
-          "24/7 Priority support during Holy Sites stay"
-        ]
-      }
-    ]
+    "title": "Simple pricing: one setup fee, then one pack per season",
+    "subtitle": "Every feature is included in every pack. You only choose how many pilgrims you expect this season.",
+    "badge": "Most chosen",
+    "cta": "Choose this pack",
+    "ctaQuote": "Request a quote",
+    "perSeason": "/ season",
+    "from": "from",
+    "packName": "{count} pilgrims",
+    "perPilgrim": "≈ {amount} per pilgrim",
+    "smsIncluded": "{count} SMS included",
+    "domain": "Your own domain name included",
+    "network": {
+      "name": "Network",
+      "tagline": "Several agencies or more than 500 pilgrims: tailored support.",
+      "points": [
+        "Unlimited pilgrims",
+        "Several agencies, each on its own domain",
+        "Assisted onboarding"
+      ]
+    },
+    "activation": {
+      "title": "Setup",
+      "period": "one time, for life",
+      "desc": "Paid once when your space is opened. You never pay it again, even after a break.",
+      "points": [
+        "Your public website in your colours, with your logo",
+        "Your agency.hajj-e.com address",
+        "Space configuration and team training"
+      ]
+    },
+    "includedTitle": "Included in every pack",
+    "included": [
+      "Pilgrim register, trips and day-by-day programme",
+      "Instalment payments, printable receipts and balance due",
+      "Checked documents: passport, visa, vaccine, photo",
+      "Agency public website with online booking",
+      "Pilgrim portal in French, English and Arabic",
+      "Pilgrim badges with QR code",
+      "Charter and scheduled flights, printable manifests",
+      "Automatic SMS: registration and every payment",
+      "Support by email and WhatsApp"
+    ],
+    "compare": {
+      "title": "More than management software",
+      "subtitle": "Management software alone stops at the agency office. hajj-e reaches your clients.",
+      "colOther": "Management software only",
+      "colUs": "hajj-e.com",
+      "rows": [
+        {
+          "label": "Pilgrim register, payments, documents",
+          "other": true
+        },
+        {
+          "label": "Agency public website with online booking",
+          "other": false
+        },
+        {
+          "label": "Portal where each pilgrim follows their file (FR / EN / AR)",
+          "other": false
+        },
+        {
+          "label": "SMS to pilgrims included in the price",
+          "other": false
+        }
+      ]
+    },
+    "note": "Need more room during the season? Move up to the next pack and only pay the difference. SMS included: 10 per pilgrim of the pack per season, unlimited emails."
   },
   "faq": {
     "title": "Frequently asked questions",
@@ -206,6 +219,14 @@
       {
         "q": "How does a pilgrim follow their file?",
         "a": "They log into their personal area: file progress, payments, documents to submit or correct, and their badge with a QR code."
+      },
+      {
+        "q": "What if I exceed my pack during the season?",
+        "a": "You move up to the next pack and only pay the difference. Pilgrims already registered are never affected."
+      },
+      {
+        "q": "Do SMS cost extra?",
+        "a": "No, they are included: 10 SMS per pilgrim of the pack per season. Your pilgrims get an SMS when they register and for every payment. Emails are unlimited."
       }
     ]
   },

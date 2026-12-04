@@ -7,6 +7,9 @@ import bcrypt from "bcryptjs";
 import { notifyAgencyCreated } from "@/lib/agency-notify";
 import { tenantPublicUrl } from "@/lib/tenant-slug";
 import { newTenantTheme, readPortalAssetMode } from "@/lib/tenant-assets";
+import { parseActivationInput, parseSubscriptionInput } from "@/lib/subscription-input";
+import { logAction } from "@/lib/audit";
+import { serializeSubscription } from "@/lib/subscription";
 
 // GET — liste toutes les agences (hors platform)
 export async function GET() {
@@ -55,6 +58,11 @@ export async function POST(req: Request) {
       //   true  → configuration actuelle (photos de l'agence de référence)
       //   false → visuels neutres à personnaliser (défaut)
       useTemplateConfig,
+      // Premier abonnement : { kind: TRIAL|PAID|COMPLIMENTARY, trialDays, paid… }
+      // Toute agence naît avec un droit d'accès explicite (jamais « à régulariser »).
+      subscription,
+      // Mise en service : { status: PAID|WAIVED|DUE, amount, paymentMethod… }
+      activation,
     } = body;
 
     if (!name || !slug || !email || !adminName || !adminEmail || !adminPassword) {
@@ -65,6 +73,21 @@ export async function POST(req: Request) {
     const existing = await prisma.tenant.findUnique({ where: { slug } });
     if (existing) {
       return NextResponse.json({ error: "Ce slug est déjà utilisé" }, { status: 409 });
+    }
+
+    const firstSubscription = parseSubscriptionInput({
+      ...(subscription ?? {}),
+      startsAt: undefined, // démarre à la création de l'agence
+      plan: plan || "PACK_50",
+      kind: subscription?.kind ?? "TRIAL",
+    });
+    if ("error" in firstSubscription) {
+      return NextResponse.json({ error: firstSubscription.error }, { status: 400 });
+    }
+
+    const activationInput = parseActivationInput({ status: "DUE", ...(activation ?? {}) });
+    if ("error" in activationInput) {
+      return NextResponse.json({ error: activationInput.error }, { status: 400 });
     }
 
     // Visuels du portail : « configuration actuelle » ou placeholders neutres.
@@ -81,9 +104,10 @@ export async function POST(req: Request) {
           phone: phone || null,
           address: address || null,
           country: country || "NE",
-          plan: plan || "STARTER",
+          plan: firstSubscription.data.plan,
           status: "ACTIVE",
           theme,
+          ...activationInput.data,
         },
       });
 
@@ -103,7 +127,20 @@ export async function POST(req: Request) {
         },
       });
 
-      return { tenant, admin };
+      const createdSubscription = await tx.subscription.create({
+        data: { ...firstSubscription.data, tenantId: tenant.id, createdBy: session.id },
+      });
+
+      return { tenant, admin, subscription: createdSubscription };
+    });
+
+    await logAction({
+      session,
+      tenantId: result.tenant.id,
+      action: "subscription.created",
+      resource: "subscription",
+      resourceId: result.subscription.id,
+      after: serializeSubscription(result.subscription),
     });
 
     // Notification de bienvenue (email et/ou SMS) — BEST-EFFORT : un envoi raté

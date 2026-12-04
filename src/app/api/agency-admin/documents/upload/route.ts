@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 // POST /api/agency-admin/documents/upload
 // multipart/form-data : file, userId, type, status?, label?, expiresAt?, notes?, number?
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
 

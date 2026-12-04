@@ -4,6 +4,16 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TenantInspectClient from "./TenantInspectClient";
 import SelfPersonalizationToggle from "./SelfPersonalizationToggle";
+import SubscriptionPanel from "./SubscriptionPanel";
+import AgencyAdminsPanel from "./AgencyAdminsPanel";
+import ActivationPanel from "./ActivationPanel";
+import {
+  computeAccess,
+  countPeriodPilgrims,
+  countPeriodSms,
+  serializeAccess,
+  serializeSubscription,
+} from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Inspection agence" };
 
@@ -87,6 +97,24 @@ export default async function TenantInspectPage({
     }, {})
   ).map(([status, count]) => ({ status, count }));
 
+  // ── Abonnements : état d'accès + consommation de chaque période ──────────
+  const subscriptions = await prisma.subscription.findMany({
+    where: { tenantId: id },
+    orderBy: { startsAt: "desc" },
+  });
+  const usage = Object.fromEntries(
+    await Promise.all(subscriptions.map(async (s) => [s.id, await countPeriodPilgrims(id, s)] as const))
+  );
+  const smsUsage = Object.fromEntries(
+    await Promise.all(subscriptions.map(async (s) => [s.id, await countPeriodSms(id, s)] as const))
+  );
+
+  const admins = await prisma.user.findMany({
+    where: { tenantId: id, role: "AGENCY_ADMIN", active: true },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, email: true, lastLoginAt: true, mustChangePassword: true },
+  });
+
   // Années disponibles depuis createdAt du tenant
   const minYear = tenant.createdAt.getFullYear();
   const availableYears: number[] = [];
@@ -127,6 +155,28 @@ export default async function TenantInspectPage({
   return (
     <div className="space-y-6">
       <TenantInspectClient {...data} />
+      <ActivationPanel
+        tenantId={tenant.id}
+        info={{
+          activationPrice: tenant.activationPrice,
+          activationPaidAt: tenant.activationPaidAt?.toISOString() ?? null,
+          activationPaymentMethod: tenant.activationPaymentMethod,
+          activationPaymentRef: tenant.activationPaymentRef,
+          activationWaived: tenant.activationWaived,
+          activationNote: tenant.activationNote,
+        }}
+      />
+      <SubscriptionPanel
+        tenantId={tenant.id}
+        access={serializeAccess(computeAccess(tenant.status, subscriptions))}
+        subscriptions={subscriptions.map(serializeSubscription)}
+        usage={usage}
+        smsUsage={smsUsage}
+      />
+      <AgencyAdminsPanel
+        tenantId={tenant.id}
+        admins={admins.map((a) => ({ ...a, lastLoginAt: a.lastLoginAt?.toISOString() ?? null }))}
+      />
       <Link
         href={`/superadmin/tenants/${tenant.id}/personnalisation`}
         className="block bg-white rounded-2xl border border-gray-200 p-5 hover:border-gray-400 hover:shadow-sm transition"

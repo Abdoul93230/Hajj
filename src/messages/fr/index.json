@@ -415,7 +415,10 @@
       "Très bien organisé. Les hôtels étaient proches du Haram, les guides très compétents. Je repars l'année prochaine avec eux.",
       "Prix transparents, aucun frais caché. L'équipe est disponible à tout moment. Première Oumra inoubliable !"
     ],
-    "closed": "Inscriptions fermées"
+    "closed": "Inscriptions fermées",
+    "charter": "Vol charter",
+    "regular": "Vol régulier",
+    "rotations": "{count} rotations au choix"
   },
   "about": {
     "title": "Qui sommes-nous",
@@ -991,6 +994,8 @@
       "CNI": "Carte d'identité",
       "VISA": "Visa",
       "PHOTO": "Photo",
+      "VACCINE": "Carnet de vaccination",
+      "MEDICAL": "Certificat médical",
       "OTHER": "Autre",
       "goToDocuments": "Gérer mes documents",
       "optional": "Facultatif",
@@ -1059,7 +1064,11 @@
       "callAgency": "Appeler l'agence",
       "notIncluded": "Non inclus",
       "documents": "Documents à fournir",
-      "highlights": "Points forts"
+      "highlights": "Points forts",
+      "charter": "Vol charter",
+      "regular": "Vol régulier",
+      "ticket": "Billet",
+      "flightPending": "Votre vol (rotation) vous sera communiqué par l'agence."
     },
     "voyages": {
       "sections": {

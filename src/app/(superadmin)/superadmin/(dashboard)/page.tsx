@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PLATFORM_NAME } from "@/lib/platform-brand";
+import { planBadge } from "./tenants/access-badge";
+import { ACTIVATION_FEE, SMS_ALERT_RATIO, formatFcfa } from "@/lib/plans";
+import { balanceDue, computeAccess, countPeriodSms, smsLimit } from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -12,11 +15,6 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: "Annulée",   cls: "bg-gray-500/15 text-gray-400" },
 };
 
-const PLAN_MAP: Record<string, { label: string; cls: string }> = {
-  STARTER:    { label: "Starter",    cls: "text-gray-400" },
-  PRO:        { label: "Pro",        cls: "text-amber-400" },
-  ENTERPRISE: { label: "Enterprise", cls: "text-purple-400" },
-};
 
 function formatDate(d: Date) {
   return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
@@ -45,8 +43,56 @@ async function getStats() {
   return { totalTenants, activeTenants, totalUsers, totalReservations, recentTenants };
 }
 
+type WatchItem = { tenantId: string; tenantName: string; kind: "sms" | "activation" | "balance"; text: string; amount: number };
+
+/**
+ * À surveiller : crédit SMS presque épuisé (≥ 80 %), mises en service et
+ * abonnements non encaissés. Calculé à la demande (quelques agences).
+ */
+async function getWatchlist(): Promise<WatchItem[]> {
+  const [tenants, subscriptions] = await Promise.all([
+    prisma.tenant.findMany({
+      where: { status: { notIn: ["PLATFORM", "CANCELLED"] } },
+      select: {
+        id: true, name: true, status: true,
+        activationPaidAt: true, activationWaived: true, activationPrice: true,
+      },
+    }),
+    prisma.subscription.findMany({ where: { status: "ACTIVE" } }),
+  ]);
+
+  const items: WatchItem[] = [];
+  for (const t of tenants) {
+    if (!t.activationPaidAt && !t.activationWaived) {
+      const amount = t.activationPrice ?? ACTIVATION_FEE;
+      items.push({ tenantId: t.id, tenantName: t.name, kind: "activation", amount, text: `Mise en service à encaisser : ${formatFcfa(amount)}` });
+    }
+    const own = subscriptions.filter((s) => s.tenantId === t.id);
+    for (const s of own) {
+      const due = balanceDue(s);
+      if (due > 0 && s.kind === "PAID") {
+        items.push({ tenantId: t.id, tenantName: t.name, kind: "balance", amount: due, text: `Abonnement : reste ${formatFcfa(due)} à encaisser` });
+      }
+    }
+    const access = computeAccess(t.status, own);
+    const current = access.current ?? (access.state === "GRACE" ? access.lastEnded : null);
+    const limit = current ? smsLimit(current) : null;
+    if (current && limit !== null) {
+      const used = await countPeriodSms(t.id, current);
+      if (used >= limit * SMS_ALERT_RATIO) {
+        items.push({
+          tenantId: t.id, tenantName: t.name, kind: "sms", amount: 0,
+          text: used >= limit ? `Crédit SMS épuisé (${used} / ${limit})` : `Crédit SMS à ${Math.round((used / limit) * 100)} % (${used} / ${limit})`,
+        });
+      }
+    }
+  }
+  return items;
+}
+
 export default async function SuperAdminDashboard() {
-  const stats = await getStats();
+  const [stats, watchlist] = await Promise.all([getStats(), getWatchlist()]);
+  const toCollect = watchlist.reduce((sum, i) => sum + i.amount, 0);
 
   return (
     <div className="space-y-8">
@@ -63,6 +109,33 @@ export default async function SuperAdminDashboard() {
         <StatCard label="Réservations conf."   value={stats.totalReservations} sub="Total plateforme"      color="green" icon={<BookIcon />} />
         <StatCard label="Revenus MRR"          value="—"                  sub="Bientôt disponible"          color="purple" icon={<MoneyIcon />} />
       </div>
+
+      {/* À surveiller : SMS, encaissements */}
+      {watchlist.length > 0 && (
+        <div className="bg-gray-800 rounded-2xl border border-amber-500/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-gray-700">
+            <h2 className="text-white font-semibold">À surveiller</h2>
+            {toCollect > 0 && (
+              <span className="text-amber-400 text-sm font-semibold">{formatFcfa(toCollect)} à encaisser</span>
+            )}
+          </div>
+          <ul className="divide-y divide-gray-700/40">
+            {watchlist.map((item, i) => (
+              <li key={`${item.tenantId}-${item.kind}-${i}`}>
+                <Link
+                  href={`/superadmin/tenants/${item.tenantId}`}
+                  className="flex items-center justify-between gap-3 px-6 py-3 hover:bg-gray-750/50"
+                >
+                  <span className="text-white text-sm font-medium">{item.tenantName}</span>
+                  <span className={`text-xs font-semibold ${item.kind === "sms" ? "text-red-400" : "text-amber-400"}`}>
+                    {item.text}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Agences récentes */}
       <div className="bg-gray-800 rounded-2xl border border-gray-700">
@@ -102,7 +175,7 @@ export default async function SuperAdminDashboard() {
               <tbody className="divide-y divide-gray-700/40">
                 {stats.recentTenants.map((t) => {
                   const status = STATUS_MAP[t.status] ?? STATUS_MAP.ACTIVE;
-                  const plan   = PLAN_MAP[t.plan]     ?? PLAN_MAP.STARTER;
+                  const plan   = planBadge(t.plan);
                   return (
                     <tr key={t.id} className="hover:bg-gray-750/50 transition-colors">
                       <td className="px-6 py-4">
@@ -110,7 +183,7 @@ export default async function SuperAdminDashboard() {
                         <p className="text-gray-500 text-xs">/{t.slug}</p>
                       </td>
                       <td className="px-4 py-4">
-                        <span className={`text-xs font-semibold ${plan.cls}`}>{plan.label}</span>
+                        <span className={`text-xs font-semibold ${plan.text}`}>{plan.label}</span>
                       </td>
                       <td className="px-4 py-4">
                         <span className={`inline-flex text-xs font-semibold px-2 py-0.5 rounded-full ${status.cls}`}>

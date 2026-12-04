@@ -2,6 +2,7 @@ import type { UserRole, Permission } from "@/types";
 import type { SessionPayload } from "@/lib/session";
 import { getSession, PLATFORM_SLUG } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { getTenantAccess, readOnlyMessage } from "@/lib/subscription";
 import { NextResponse } from "next/server";
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
@@ -45,7 +46,11 @@ export function isPlatformTenant(tenantSlug: string): boolean {
 
 // Vérifie session + statut actif du tenant en DB.
 // Retourne { session } si OK, sinon une NextResponse d'erreur à retourner directement.
-export async function requireAgencySession(): Promise<
+//
+// `write: true` sur toute route qui CRÉE, MODIFIE ou SUPPRIME : un abonnement
+// échu (au-delà du délai de grâce) passe l'espace agence en lecture seule
+// (HTTP 402, code SUBSCRIPTION_READ_ONLY). Les lectures restent toujours ouvertes.
+export async function requireAgencySession(options: { write?: boolean } = {}): Promise<
   { session: SessionPayload; error?: never } | { session?: never; error: NextResponse }
 > {
   const session = await getSession();
@@ -68,6 +73,18 @@ export async function requireAgencySession(): Promise<
         { status: 403 }
       ),
     };
+  }
+
+  if (options.write) {
+    const access = await getTenantAccess(session.tenantId);
+    if (!access.canWrite) {
+      return {
+        error: NextResponse.json(
+          { error: readOnlyMessage(access), code: "SUBSCRIPTION_READ_ONLY" },
+          { status: 402 }
+        ),
+      };
+    }
   }
 
   return { session };

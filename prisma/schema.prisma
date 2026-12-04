@@ -23,9 +23,20 @@ model Tenant {
   // Recréation si nouvelle base :
   //   db.Tenant.createIndex({ customDomain: 1 }, { unique: true, sparse: true })
   customDomain  String?
-  plan          Plan         @default(STARTER)
+  plan          Plan         @default(PACK_50)
   status        TenantStatus @default(ACTIVE)
   trialEndsAt   DateTime?
+  // Mise en service : frais UNIQUES (à vie) — création du portail, marque,
+  // sous-domaine, formation. Montant catalogue : ACTIVATION_FEE (src/lib/plans.ts).
+  //   payée  = activationPaidAt renseigné
+  //   offerte = activationWaived (clients historiques, partenariats)
+  //   due    = ni l'un ni l'autre (n'empêche jamais l'accès : suivi commercial)
+  activationPrice         Float?
+  activationPaidAt        DateTime?
+  activationPaymentMethod PaymentMethod?
+  activationPaymentRef    String?
+  activationWaived        Boolean   @default(false)
+  activationNote          String?
   // Personnalisation autonome : autorise l'admin de CETTE agence à modifier
   // lui-même couleurs, logo, images et textes depuis /agency-admin/personalisation
   // (activé agence par agence par le superadmin). Jamais vrai pour la plateforme.
@@ -45,6 +56,67 @@ model Tenant {
   documents     PilgrimDocument[]
   passwordResetOtps PasswordResetOtp[]
   smsMessages   SmsMessage[]
+  subscriptions Subscription[]
+}
+
+// ─── ABONNEMENT ───────────────────────────────────────────────────────────────
+// 1 abonnement = 1 PÉRIODE [startsAt, endsAt[ — 12 mois à partir de la
+// souscription par défaut (une agence qui s'abonne en octobre est couverte
+// jusqu'en octobre suivant). Les périodes d'une agence ne se chevauchent jamais
+// (garanti par l'API) ; un renouvellement démarre à la fin du précédent. Une
+// montée en gamme ou une extension de quota MODIFIE l'abonnement (audit).
+//   · quota = pilgrimQuota (null = illimité) + extraPilgrims, appliqué aux
+//     pèlerins inscrits (createdAt) pendant la période
+//   · droit d'accès = période [startsAt, endsAt[ puis délai de grâce, puis
+//     lecture seule (jamais de suppression de données, jamais de blocage pèlerin)
+// Les quotas sont FIGÉS à la vente (copie du catalogue src/lib/plans.ts) : une
+// évolution future des formules ne modifie pas ce qui a déjà été vendu.
+model Subscription {
+  id            String             @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId      String             @db.ObjectId
+  seasonYear    Int                // année de début (repère d'affichage / tri)
+  plan          Plan
+  kind          SubscriptionKind   @default(PAID)
+  status        SubscriptionStatus @default(ACTIVE)
+  startsAt      DateTime
+  endsAt        DateTime
+  pilgrimQuota  Int?               // null = illimité
+  extraPilgrims Int                @default(0) // extensions accordées en cours de saison
+  // Crédit SMS de la période = smsIncluded (null = illimité) + extraSms. Compte
+  // les segments SMS envoyés pendant la période (hors messages plateforme).
+  // Les SMS automatiques au pèlerin ne sont jamais bloqués ; seuls les envois
+  // manuels/groupés s'arrêtent quand le crédit est épuisé.
+  smsIncluded   Int?
+  extraSms      Int                @default(0) // crédit SMS offert en plus par la plateforme
+  price         Float              @default(0) // prix total (changement de pack = prix du nouveau pack)
+  amountPaid    Float              @default(0) // total encaissé ; reste dû = price - amountPaid
+  currency      String             @default("FCFA")
+  paidAt        DateTime?          // date du dernier encaissement
+  paymentMethod PaymentMethod?
+  paymentRef    String?            // n° de transaction mobile money, virement, chèque…
+  notes         String?
+  cancelledAt   DateTime?
+  cancelReason  String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  createdBy     String?            @db.ObjectId
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, seasonYear])
+  @@index([tenantId, endsAt])
+}
+
+enum SubscriptionKind {
+  TRIAL          // essai gratuit (durée courte)
+  PAID           // saison vendue
+  COMPLIMENTARY  // saison offerte (geste commercial, partenariat)
+  LEGACY         // reprise de l'existant par le script de conformité
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
 }
 
 // ─── USER ─────────────────────────────────────────────────────────────────────
@@ -142,6 +214,13 @@ model Reservation {
   deposit     Float?            // acompte initial (legacy / référence)
   totalAmount Float?            // montant total du forfait
   notes       String?
+  // ── Vols du pèlerin (voir src/lib/flights.ts) ──
+  // Identifiants de segments de offer.data.flights. Vides = affectation
+  // automatique quand le voyage n'a qu'un vol dans ce sens (cas courant).
+  outboundFlightId String?
+  returnFlightId   String?
+  ticketNumber     String?      // n° de billet (vol régulier)
+  pnr              String?      // référence de réservation compagnie (vol régulier)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
   createdBy   String?           @db.ObjectId
@@ -295,7 +374,14 @@ enum DocumentStatus {
   REJECTED    // rejeté (problème qualité, faux doc…)
 }
 
+// Packs vendus (catalogue : src/lib/plans.ts). STARTER / PRO / ENTERPRISE =
+// ancienne grille, conservés pour lire les documents existants — plus vendus.
 enum Plan {
+  PACK_50
+  PACK_100
+  PACK_250
+  PACK_500
+  NETWORK
   STARTER
   PRO
   ENTERPRISE
@@ -332,7 +418,8 @@ enum PilgrimCategory {
 // Journal des SMS envoyés via LAfricaMobile (expéditeur « SmartLimb »).
 // 1 ligne = 1 SMS pour 1 destinataire. sert à la fois d'historique (page agence)
 // et de compteur (page superadmin, par agrégation : toujours exact).
-//   source : ACCOUNT = création de compte, PAYMENT = versement, MANUAL = manuel
+//   source : ACCOUNT = création de compte, PAYMENT = versement, MANUAL = manuel,
+//            PLATFORM = message de la plateforme à l'agence (hors crédit SMS)
 //   status : SENT | FAILED | SKIPPED (SKIPPED = pas de numéro / SMS désactivé)
 model SmsMessage {
   id                String   @id @default(auto()) @map("_id") @db.ObjectId

@@ -3,6 +3,15 @@
 import { useState } from "react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { ASSET_MODE_LABEL, type PortalAssetMode } from "@/lib/tenant-assets";
+import {
+  ACTIVATION_FEE,
+  DEFAULT_TRIAL_DAYS,
+  PAYMENT_METHOD_LABELS,
+  PLANS,
+  PLAN_CODES,
+  SUBSCRIPTION_KIND_LABELS,
+  formatFcfa,
+} from "@/lib/plans";
 
 const COUNTRIES = [
   { code: "NE", label: "Niger" },
@@ -41,7 +50,7 @@ type FormData = {
 };
 
 const EMPTY: FormData = {
-  name: "", slug: "", email: "", phone: "", address: "", country: "NE", plan: "STARTER",
+  name: "", slug: "", email: "", phone: "", address: "", country: "NE", plan: "PACK_50",
   adminName: "", adminEmail: "", adminPassword: "",
 };
 
@@ -76,6 +85,18 @@ export default function CreateTenantModal({
    *   true           → configuration actuelle (photos de l'agence de référence).
    */
   const [useTemplateConfig, setUseTemplateConfig] = useState(false);
+  /** Premier abonnement (démarre à la création) : toute agence naît avec un droit explicite. */
+  const [subKind, setSubKind] = useState<"TRIAL" | "PAID" | "COMPLIMENTARY">("TRIAL");
+  const [trialDays, setTrialDays] = useState(DEFAULT_TRIAL_DAYS);
+  const [price, setPrice] = useState("");
+  const [paid, setPaid] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("MOBILE_MONEY");
+  const [paymentRef, setPaymentRef] = useState("");
+  // Mise en service (frais uniques) : à encaisser / encaissée / offerte
+  const [activation, setActivation] = useState<"DUE" | "PAID" | "WAIVED">("DUE");
+  const [activationAmount, setActivationAmount] = useState(String(ACTIVATION_FEE));
+  const [activationMethod, setActivationMethod] = useState("MOBILE_MONEY");
+  const [activationRef, setActivationRef] = useState("");
   /** Renseigné après création : récapitulatif + état des notifications envoyées. */
   const [done, setDone] = useState<{
     tenant: Record<string, unknown>;
@@ -117,7 +138,26 @@ export default function CreateTenantModal({
       const res = await fetch("/api/superadmin/tenants", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, useTemplateConfig }),
+        body: JSON.stringify({
+          ...form,
+          useTemplateConfig,
+          subscription: {
+            kind: subKind,
+            trialDays,
+            ...(subKind === "PAID" && {
+              price: price === "" ? PLANS[form.plan as keyof typeof PLANS].seasonPrice : price,
+              paid,
+              paymentMethod,
+              paymentRef,
+            }),
+          },
+          activation: {
+            status: activation,
+            amount: activationAmount,
+            ...(activation === "PAID" && { paymentMethod: activationMethod, paymentRef: activationRef }),
+            ...(activation === "WAIVED" && { note: "Mise en service offerte à la création." }),
+          },
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -285,15 +325,18 @@ export default function CreateTenantModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-gray-400 text-xs font-semibold mb-1.5">Plan</label>
+                  <label className="block text-gray-400 text-xs font-semibold mb-1.5">Pack</label>
                   <select
                     value={form.plan}
                     onChange={(e) => setField("plan", e.target.value)}
                     className="w-full bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
                   >
-                    <option value="STARTER">Starter</option>
-                    <option value="PRO">Pro</option>
-                    <option value="ENTERPRISE">Enterprise</option>
+                    {PLAN_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {PLANS[code].name} — {PLANS[code].onQuote ? "dès " : ""}
+                        {formatFcfa(PLANS[code].seasonPrice)}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -310,6 +353,157 @@ export default function CreateTenantModal({
                 />
               </div>
             </div>
+          </div>
+
+          {/* Séparateur */}
+          <div className="border-t border-gray-700" />
+
+          {/* Mise en service — frais uniques, à vie */}
+          <div>
+            <h3 className="text-amber-400 text-xs font-bold uppercase tracking-widest mb-4">
+              Mise en service ({formatFcfa(ACTIVATION_FEE)}, une seule fois)
+            </h3>
+            <div className="grid grid-cols-3 gap-2 mb-3">
+              {([
+                ["DUE", "À encaisser"],
+                ["PAID", "Encaissée"],
+                ["WAIVED", "Offerte"],
+              ] as const).map(([k, l]) => (
+                <button
+                  type="button"
+                  key={k}
+                  onClick={() => setActivation(k)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    activation === k
+                      ? "border-amber-500 bg-amber-500/10 text-amber-400"
+                      : "border-gray-600 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            {activation !== "WAIVED" && (
+              <div className="grid grid-cols-3 gap-3">
+                <input
+                  type="number"
+                  min={0}
+                  value={activationAmount}
+                  onChange={(e) => setActivationAmount(e.target.value)}
+                  className="bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+                />
+                {activation === "PAID" && (
+                  <>
+                    <select
+                      value={activationMethod}
+                      onChange={(e) => setActivationMethod(e.target.value)}
+                      className="bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+                    >
+                      {Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                    <input
+                      value={activationRef}
+                      onChange={(e) => setActivationRef(e.target.value)}
+                      placeholder="Référence"
+                      className="bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 placeholder-gray-600 focus:outline-none focus:border-amber-500"
+                    />
+                  </>
+                )}
+              </div>
+            )}
+            <p className="text-gray-500 text-xs mt-1.5">
+              Création du portail, marque, sous-domaine et formation. N&apos;ouvre ni ne ferme aucun accès : suivi
+              commercial depuis la fiche agence.
+            </p>
+          </div>
+
+          {/* Séparateur */}
+          <div className="border-t border-gray-700" />
+
+          {/* Premier abonnement — démarre à la création de l'agence */}
+          <div>
+            <h3 className="text-amber-400 text-xs font-bold uppercase tracking-widest mb-4">
+              Premier abonnement
+            </h3>
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {(["TRIAL", "PAID", "COMPLIMENTARY"] as const).map((k) => (
+                <button
+                  type="button"
+                  key={k}
+                  onClick={() => setSubKind(k)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    subKind === k
+                      ? "border-amber-500 bg-amber-500/10 text-amber-400"
+                      : "border-gray-600 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  {SUBSCRIPTION_KIND_LABELS[k]}
+                </button>
+              ))}
+            </div>
+            {subKind === "TRIAL" && (
+              <div>
+                <label className="block text-gray-400 text-xs font-semibold mb-1.5">Durée de l&apos;essai (jours)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={trialDays}
+                  onChange={(e) => setTrialDays(Number(e.target.value))}
+                  className="w-full bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+                />
+                <p className="text-gray-500 text-xs mt-1.5">
+                  Quota de la formule choisie pendant l&apos;essai. À convertir depuis la fiche agence : 12 mois à
+                  partir de la conversion, l&apos;essai est offert en plus.
+                </p>
+              </div>
+            )}
+            {subKind === "PAID" && (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-gray-400 text-xs font-semibold mb-1.5">
+                    Montant (prix catalogue : {formatFcfa(PLANS[form.plan as keyof typeof PLANS].seasonPrice)})
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder={String(PLANS[form.plan as keyof typeof PLANS].seasonPrice)}
+                    className="w-full bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 placeholder-gray-600 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-200">
+                  <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
+                  Déjà encaissé
+                </label>
+                {paid && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+                    >
+                      {Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                    <input
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="Référence"
+                      className="bg-gray-900 border border-gray-600 text-white text-sm rounded-xl px-3 py-2.5 placeholder-gray-600 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                )}
+                <p className="text-gray-500 text-xs">12 mois à partir d&apos;aujourd&apos;hui.</p>
+              </div>
+            )}
+            {subKind === "COMPLIMENTARY" && (
+              <p className="text-gray-500 text-xs">12 mois offerts à partir d&apos;aujourd&apos;hui (partenariat, geste commercial).</p>
+            )}
           </div>
 
           {/* Séparateur */}

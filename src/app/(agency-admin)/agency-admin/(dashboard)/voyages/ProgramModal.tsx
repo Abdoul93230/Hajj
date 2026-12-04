@@ -2,9 +2,31 @@
 
 import { useState } from "react";
 import { X, Plus, Trash2, Wand2 } from "lucide-react";
-import { normalizeProgram, standardTemplate, type ProgramHotel } from "@/lib/offer-program";
+import {
+  normalizeProgram,
+  programDateFromInput,
+  programDateToInput,
+  programTimeFromInput,
+  programTimeToInput,
+  standardTemplate,
+  type ProgramFlight,
+  type ProgramHotel,
+} from "@/lib/offer-program";
+import {
+  FLIGHT_KIND_HINT,
+  FLIGHT_KIND_LABEL,
+  flightKind,
+  newFlightId,
+  roundTripTemplate,
+  type FlightKind,
+} from "@/lib/flights";
 
 type Flight = {
+  id?: string;
+  kind?: FlightKind;
+  operator?: string;
+  /** Saisie texte, convertie en nombre à l'enregistrement. */
+  seats?: string;
   direction?: string;
   airline?: string;
   flightNo?: string;
@@ -46,7 +68,9 @@ export default function ProgramModal({
   const withNightsStr = (list: ProgramHotel[]): Hotel[] =>
     list.map((x) => ({ ...x, nights: x.nights == null ? "" : String(x.nights) }));
 
-  const [flights, setFlights] = useState<Flight[]>(init.flights ?? []);
+  const toFlightForm = (list: ProgramFlight[]): Flight[] =>
+    list.map((f) => ({ ...f, kind: flightKind(f), seats: f.seats ? String(f.seats) : "" }));
+  const [flights, setFlights] = useState<Flight[]>(toFlightForm(init.flights ?? []));
   const [hotels, setHotels] = useState<Hotel[]>(withNightsStr(init.hotels ?? []));
   const [program, setProgram] = useState<PDay[]>(init.program ?? []);
   const [included, setIncluded] = useState<string>((init.included ?? []).join("\n"));
@@ -61,7 +85,7 @@ export default function ProgramModal({
   function applyTemplate() {
     if (!confirm("Remplacer le contenu actuel par le modèle standard ?")) return;
     const tpl = standardTemplate(offer.type);
-    setFlights(tpl.flights ?? []);
+    setFlights(toFlightForm(tpl.flights ?? []));
     setHotels(withNightsStr(tpl.hotels ?? []));
     setProgram(tpl.program ?? []);
     setIncluded((tpl.included ?? []).join("\n"));
@@ -101,6 +125,10 @@ export default function ProgramModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           flights: flights.map((f) => ({
+            id: f.id || newFlightId(),
+            kind: f.kind ?? "REGULAR",
+            operator: f.kind === "CHARTER" ? clean(f.operator ?? "") : "",
+            seats: f.seats ? Number(f.seats) : null,
             direction: clean(f.direction ?? ""),
             airline: clean(f.airline ?? ""),
             flightNo: clean(f.flightNo ?? ""),
@@ -109,7 +137,7 @@ export default function ProgramModal({
             date: clean(f.date ?? ""),
             time: clean(f.time ?? ""),
             arrivalTime: clean(f.arrivalTime ?? ""),
-            stopover: clean(f.stopover ?? ""),
+            stopover: f.kind === "CHARTER" ? "" : clean(f.stopover ?? ""),
             bagageSoute: clean(f.bagageSoute ?? ""),
             bagageCabine: clean(f.bagageCabine ?? ""),
           })),
@@ -186,51 +214,119 @@ export default function ProgramModal({
 
         {/* ── Vols ── */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">✈ Vols</p>
-            <button
-              type="button"
-              onClick={() => setFlights((p) => [...p, { airline: "" }])}
-              className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <Plus size={13} /> Ajouter un vol
-            </button>
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setFlights((p) => [...p, ...toFlightForm(roundTripTemplate("CHARTER", offer.type))])}
+                className="flex items-center gap-1 text-xs font-semibold text-violet-700 hover:underline"
+              >
+                <Plus size={13} /> Aller-retour charter
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlights((p) => [...p, ...toFlightForm(roundTripTemplate("REGULAR", offer.type))])}
+                className="flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+              >
+                <Plus size={13} /> Aller-retour régulier
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlights((p) => [...p, { id: newFlightId(), kind: "REGULAR", direction: "Aller" }])}
+                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+              >
+                <Plus size={13} /> Un vol
+              </button>
+            </div>
           </div>
+          <p className="text-[11px] text-gray-400 mb-2">
+            Un seul aller et un seul retour : tous les pèlerins y sont placés automatiquement. Plusieurs rotations
+            charter : ajoutez un vol par rotation, puis répartissez les pèlerins depuis la liste du voyage.
+          </p>
           <div className="space-y-2">
-            {flights.map((f, i) => (
-              <div key={i} className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 space-y-2">
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-2 items-center">
-                  <select
-                    value={f.direction ?? ""}
-                    onChange={(e) => setF(i, { direction: e.target.value })}
-                    className={fieldCls}
-                  >
-                    <option value="">Sens</option>
-                    <option value="Aller">Aller</option>
-                    <option value="Retour">Retour</option>
-                  </select>
-                  <input value={f.airline ?? ""} onChange={(e) => setF(i, { airline: e.target.value })} placeholder="Compagnie" className={fieldCls} />
-                  <input value={f.flightNo ?? ""} onChange={(e) => setF(i, { flightNo: e.target.value })} placeholder="N° vol" className={fieldCls} />
-                  <input value={f.from ?? ""} onChange={(e) => setF(i, { from: e.target.value })} placeholder="De" className={fieldCls} />
-                  <input value={f.to ?? ""} onChange={(e) => setF(i, { to: e.target.value })} placeholder="Vers" className={fieldCls} />
-                  <div className="flex items-center gap-1">
-                    <input value={f.date ?? ""} onChange={(e) => setF(i, { date: e.target.value })} placeholder="Date" className={fieldCls} />
-                    <button type="button" onClick={() => setFlights((p) => p.filter((_, j) => j !== i))} className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg flex-shrink-0">
+            {flights.map((f, i) => {
+              const kind = f.kind ?? "REGULAR";
+              const charter = kind === "CHARTER";
+              return (
+                <div
+                  key={f.id ?? i}
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    charter ? "border-violet-200 bg-violet-50/40" : "border-sky-200 bg-sky-50/40"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {/* Type de vol : le choix qui pilote les champs affichés */}
+                    <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5">
+                      {(["CHARTER", "REGULAR"] as const).map((k) => (
+                        <button
+                          type="button"
+                          key={k}
+                          onClick={() => setF(i, { kind: k })}
+                          className={`px-3 py-1 rounded-md text-xs font-bold transition ${
+                            kind === k
+                              ? k === "CHARTER"
+                                ? "bg-violet-600 text-white"
+                                : "bg-sky-600 text-white"
+                              : "text-gray-500 hover:text-gray-800"
+                          }`}
+                        >
+                          {FLIGHT_KIND_LABEL[k]}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      value={f.direction || "Aller"}
+                      onChange={(e) => setF(i, { direction: e.target.value })}
+                      className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                      <option value="Aller">Aller</option>
+                      <option value="Retour">Retour</option>
+                    </select>
+                    <p className="text-[11px] text-gray-500 flex-1 min-w-[180px]">{FLIGHT_KIND_HINT[kind]}</p>
+                    <button
+                      type="button"
+                      onClick={() => setFlights((p) => p.filter((_, j) => j !== i))}
+                      className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg flex-shrink-0"
+                      title="Supprimer ce vol"
+                    >
                       <Trash2 size={15} />
                     </button>
                   </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end">
+                    {charter && (
+                      <input value={f.operator ?? ""} onChange={(e) => setF(i, { operator: e.target.value })} placeholder="Affréteur / opérateur" className={fieldCls} />
+                    )}
+                    <input value={f.airline ?? ""} onChange={(e) => setF(i, { airline: e.target.value })} placeholder={charter ? "Compagnie qui opère" : "Compagnie"} className={fieldCls} />
+                    <input value={f.flightNo ?? ""} onChange={(e) => setF(i, { flightNo: e.target.value })} placeholder="N° de vol" className={fieldCls} />
+                    <DateField label="Date du vol" value={f.date} onChange={(date) => setF(i, { date })} />
+                    <input value={f.from ?? ""} onChange={(e) => setF(i, { from: e.target.value })} placeholder="Départ (ex : Niamey)" className={fieldCls} />
+                    <input value={f.to ?? ""} onChange={(e) => setF(i, { to: e.target.value })} placeholder="Arrivée (ex : Djeddah)" className={fieldCls} />
+                    <TimeField label="Heure départ" value={f.time} onChange={(time) => setF(i, { time })} />
+                    <TimeField label="Heure arrivée" value={f.arrivalTime} onChange={(arrivalTime) => setF(i, { arrivalTime })} />
+                    {charter ? (
+                      <input
+                        type="number"
+                        min={0}
+                        value={f.seats ?? ""}
+                        onChange={(e) => setF(i, { seats: e.target.value })}
+                        placeholder="Sièges du contingent"
+                        className={fieldCls}
+                      />
+                    ) : (
+                      <input value={f.stopover ?? ""} onChange={(e) => setF(i, { stopover: e.target.value })} placeholder="Escale (ex : Istanbul) ou Direct" className={fieldCls} />
+                    )}
+                    <input value={f.bagageSoute ?? ""} onChange={(e) => setF(i, { bagageSoute: e.target.value })} placeholder="Soute (ex : 2 × 23 kg)" className={fieldCls} />
+                    <input value={f.bagageCabine ?? ""} onChange={(e) => setF(i, { bagageCabine: e.target.value })} placeholder="Cabine (ex : 7 kg)" className={fieldCls} />
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                  <input value={f.time ?? ""} onChange={(e) => setF(i, { time: e.target.value })} placeholder="Heure départ" className={fieldCls} />
-                  <input value={f.arrivalTime ?? ""} onChange={(e) => setF(i, { arrivalTime: e.target.value })} placeholder="Heure arrivée" className={fieldCls} />
-                  <input value={f.stopover ?? ""} onChange={(e) => setF(i, { stopover: e.target.value })} placeholder="Escale / Direct" className={fieldCls} />
-                  <input value={f.bagageSoute ?? ""} onChange={(e) => setF(i, { bagageSoute: e.target.value })} placeholder="Soute (23 kg)" className={fieldCls} />
-                  <input value={f.bagageCabine ?? ""} onChange={(e) => setF(i, { bagageCabine: e.target.value })} placeholder="Cabine (7 kg)" className={fieldCls} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {flights.length === 0 && (
-              <p className="text-xs text-gray-400 italic">Aucun vol renseigné</p>
+              <p className="text-xs text-gray-400 italic">
+                Aucun vol renseigné — commencez par « Aller-retour charter » ou « Aller-retour régulier ».
+              </p>
             )}
           </div>
         </div>
@@ -261,9 +357,14 @@ export default function ProgramModal({
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input value={h.checkin ?? ""} onChange={(e) => setH(i, { checkin: e.target.value })} placeholder="Check-in (JJ/MM/AAAA)" className={fieldCls} />
-                  <input value={h.checkout ?? ""} onChange={(e) => setH(i, { checkout: e.target.value })} placeholder="Check-out (JJ/MM/AAAA)" className={fieldCls} />
+                <div className="grid grid-cols-3 gap-2 items-end">
+                  <DateField label="Check-in" value={h.checkin} onChange={(checkin) => setH(i, { checkin })} />
+                  <DateField
+                    label="Check-out"
+                    value={h.checkout}
+                    min={programDateToInput(h.checkin)}
+                    onChange={(checkout) => setH(i, { checkout })}
+                  />
                   <input value={h.pension ?? ""} onChange={(e) => setH(i, { pension: e.target.value })} placeholder="Pension (ex : non incluse)" className={fieldCls} />
                 </div>
               </div>
@@ -426,5 +527,84 @@ export default function ProgramModal({
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Sélecteurs de date et d'heure ────────────────────────────────────────────
+
+function PickerField({
+  label,
+  type,
+  inputValue,
+  rawValue,
+  min,
+  onChange,
+}: {
+  label: string;
+  type: "date" | "time";
+  inputValue: string;
+  rawValue?: string;
+  min?: string;
+  onChange: (inputValue: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="block text-[10px] font-semibold text-gray-500 mb-0.5">{label}</span>
+      <input
+        type={type}
+        value={inputValue}
+        min={min || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        className={fieldCls}
+      />
+      {rawValue && !inputValue && (
+        <span className="block text-[10px] text-amber-700 mt-0.5">
+          Valeur actuelle : « {rawValue} ». Choisissez pour la remplacer.
+        </span>
+      )}
+    </label>
+  );
+}
+
+function DateField({
+  label,
+  value,
+  min,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  min?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <PickerField
+      label={label}
+      type="date"
+      inputValue={programDateToInput(value)}
+      rawValue={value}
+      min={min}
+      onChange={(v) => onChange(programDateFromInput(v))}
+    />
+  );
+}
+
+function TimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <PickerField
+      label={label}
+      type="time"
+      inputValue={programTimeToInput(value)}
+      rawValue={value}
+      onChange={(v) => onChange(programTimeFromInput(v))}
+    />
   );
 }

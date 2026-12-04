@@ -42,7 +42,7 @@ export async function GET(req: Request) {
 
 // ─── POST /api/agency-admin/voyages ──────────────────────────────────────────
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
 

@@ -5,6 +5,7 @@ import { requireAgencySession } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { getSmsConfig, isSmsConfigured } from "@/lib/sms";
 import { getSmsCounters } from "@/lib/sms-service";
+import { getSmsCredit } from "@/lib/subscription";
 import MessagesClient from "./MessagesClient";
 
 export const metadata: Metadata = { title: "Messages SMS" };
@@ -35,7 +36,7 @@ export default async function MessagesPage({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = prisma as any;
 
-  const [pilgrims, offers, reservations, counters, history] = await Promise.all([
+  const [pilgrims, offers, reservations, counters, history, credit] = await Promise.all([
     prisma.user.findMany({
       where: { tenantId, role: "PILGRIM", active: true, createdAt: { gte: from, lt: to } },
       select: { id: true, name: true, phone: true, email: true },
@@ -72,6 +73,7 @@ export default async function MessagesPage({
         createdAt: true,
       },
     }),
+    getSmsCredit(tenantId),
   ]);
 
   // Regroupe les pèlerins par voyage (sélection « Par voyage »)
@@ -103,6 +105,19 @@ export default async function MessagesPage({
         total: counters.all.sent,
         lastSentAt: counters.all.lastSentAt,
       }}
+      credit={
+        credit.unregulated || credit.limit === null
+          ? null
+          : {
+              used: credit.used,
+              limit: credit.limit,
+              remaining: credit.remaining ?? 0,
+              low: credit.low,
+              periodEnd: credit.subscription
+                ? new Date(credit.subscription.endsAt.getTime() - 1).toISOString()
+                : null,
+            }
+      }
       sender={getSmsConfig().sender}
       configured={isSmsConfigured()}
       initialPilgrimId={initialPilgrimId}

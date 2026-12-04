@@ -28,6 +28,9 @@ type OfferData = {
   currency:      string;
   departureDate: string | null;
   returnDate:    string | null;
+  /** Vols effectifs du pèlerin (« Charter · KP 123 · 12/05/2027 »). */
+  outboundFlight?: string | null;
+  returnFlight?:   string | null;
 };
 
 type AgencyData = {
@@ -270,6 +273,12 @@ function Badge({ pilgrim, offer, agency, passport, logoUrl, qrDataUrl }: Props) 
               <Cell label="Départ" value={fmtDLong(offer.departureDate)} />
               <Cell label="Retour" value={fmtDLong(offer.returnDate)} />
             </Row2>
+            {(offer.outboundFlight || offer.returnFlight) && (
+              <Row2>
+                <Cell label="Vol aller"  value={offer.outboundFlight ?? "—"} />
+                <Cell label="Vol retour" value={offer.returnFlight ?? "—"} />
+              </Row2>
+            )}
           </>
         )}
 

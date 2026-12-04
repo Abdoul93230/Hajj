@@ -193,7 +193,14 @@ export default function DbOfferDetail({ offer }: { offer: DbOffer }) {
                             {f.direction}
                           </span>
                         )}
-                        {f.airline ?? "—"} {f.flightNo ? `· ${f.flightNo}` : ""}
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 mr-2 ${
+                            f.kind === "CHARTER" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"
+                          }`}
+                        >
+                          {f.kind === "CHARTER" ? t("charter") : t("regular")}
+                        </span>
+                        {f.airline ?? f.operator ?? "—"} {f.flightNo ? `· ${f.flightNo}` : ""}
                       </span>
                       <span className="text-sm text-gray-600">
                         {f.from ?? "—"} → {f.to ?? "—"}

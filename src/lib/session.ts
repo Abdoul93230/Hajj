@@ -1,6 +1,9 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { cache } from "react";
+import { prisma } from "@/lib/prisma";
+import { isSessionRevoked } from "@/lib/password";
 import type { UserRole, Permission } from "@/types";
 
 const SECRET = new TextEncoder().encode(
@@ -21,6 +24,15 @@ export type SessionPayload = {
 };
 
 export const PLATFORM_SLUG = "__platform__";
+
+// Dédupliqué par rendu : une page appelle getSession plusieurs fois (layout, page).
+const getPasswordChangedAt = cache(async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { passwordChangedAt: true },
+  });
+  return user?.passwordChangedAt ?? null;
+});
 
 export async function createSession(payload: SessionPayload) {
   const token = await new SignJWT({ ...payload })
@@ -45,7 +57,10 @@ export async function getSession(): Promise<SessionPayload | null> {
     const token = cookieStore.get(COOKIE_NAME)?.value;
     if (!token) return null;
     const { payload } = await jwtVerify(token, SECRET);
-    return payload as unknown as SessionPayload;
+    const session = payload as unknown as SessionPayload;
+    // Mot de passe changé depuis l'émission du jeton : session révoquée.
+    if (isSessionRevoked(payload.iat, await getPasswordChangedAt(session.id))) return null;
+    return session;
   } catch {
     return null;
   }

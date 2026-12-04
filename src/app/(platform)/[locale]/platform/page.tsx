@@ -13,12 +13,14 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { PLATFORM_NAME } from "@/lib/platform-brand";
+import { ACTIVATION_FEE, PLANS, PLAN_CODES, formatFcfa, pricePerPilgrim } from "@/lib/plans";
 
 /*
  * LANDING DE LA PLATEFORME (page unique, ancrée).
@@ -31,13 +33,10 @@ const LOCALES = routing.locales as readonly string[];
 type Feature = { title: string; desc: string };
 type Step = { title: string; desc: string };
 type Audience = { title: string; desc: string; points: string[] };
-type Plan = {
-  name: string;
-  tagline: string;
-  price?: string;
-  period?: string;
-  points: string[];
-};
+type CompareRow = { label: string; other: boolean };
+
+/** Pack mis en avant (le plus vendu). */
+const HIGHLIGHTED_PLAN = "PACK_100";
 type Faq = { q: string; a: string };
 
 const FEATURE_ICONS = [Users, Plane, CreditCard, FileCheck2, QrCode, MessageSquare];
@@ -58,7 +57,13 @@ export default async function PlatformLandingPage({
   // Listes : `t.raw` renvoie la structure JSON telle quelle (titres + paragraphes).
   const features = t.raw("features.items") as Feature[];
   const steps = t.raw("how.steps") as Step[];
-  const plans = t.raw("plans.items") as Plan[];
+  // Montants : catalogue src/lib/plans.ts (source unique) ; textes : i18n.
+  const packs = PLAN_CODES.map((code) => PLANS[code]).filter((p) => !p.onQuote);
+  const network = PLANS.NETWORK;
+  const activationPoints = t.raw("plans.activation.points") as string[];
+  const networkPoints = t.raw("plans.network.points") as string[];
+  const included = t.raw("plans.included") as string[];
+  const compareRows = t.raw("plans.compare.rows") as CompareRow[];
   const faqs = t.raw("faq.items") as Faq[];
   const audienceAgency = t.raw("audiences.agency") as Audience;
   const audiencePilgrim = t.raw("audiences.pilgrim") as Audience;
@@ -326,64 +331,171 @@ export default async function PlatformLandingPage({
             <p className="mt-3 text-ink-muted leading-relaxed">{t("plans.subtitle")}</p>
           </header>
 
-          <div className="grid gap-5 lg:grid-cols-3">
-            {plans.map((p, i) => (
-              <article
-                key={p.name}
-                className={`rounded-2xl border p-6 flex flex-col ${
-                  i === 1 ? "border-gold bg-cream shadow-lg" : "border-line bg-white"
-                }`}
-              >
-                {i === 1 && (
-                  <span className="self-start mb-3 px-2.5 py-1 rounded-full bg-gold text-white text-[10px] font-black uppercase tracking-wider">
-                    {t("plans.badge")}
-                  </span>
-                )}
-                <h3 className="text-lg font-black text-ink [font-family:var(--font-playfair)]">
-                  {p.name}
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">{p.tagline}</p>
+          {/* Mise en service : une seule fois, à vie */}
+          <div className="mb-6 rounded-2xl border border-line bg-cream p-6 grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <h3 className="text-lg font-black text-ink [font-family:var(--font-playfair)]">
+                {t("plans.activation.title")}
+              </h3>
+              <p className="mt-1 text-sm text-ink-muted">{t("plans.activation.desc")}</p>
+              <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+                {activationPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2 text-sm text-ink">
+                    <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" strokeWidth={2.6} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="md:text-end">
+              <p className="text-2xl sm:text-3xl font-black text-ink tracking-tight [font-family:var(--font-playfair)]">
+                {formatFcfa(ACTIVATION_FEE)}
+              </p>
+              <p className="text-xs font-bold text-ink-muted uppercase tracking-wider">
+                {t("plans.activation.period")}
+              </p>
+            </div>
+          </div>
 
-                {p.price && (
-                  <div className="mt-4 pb-4 border-b border-line/60">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-2xl sm:text-3xl font-black text-ink tracking-tight [font-family:var(--font-playfair)]">
-                        {p.price}
-                      </span>
-                      {p.period && (
-                        <span className="text-xs font-bold text-ink-muted uppercase tracking-wider">
-                          {p.period}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <ul className="mt-5 space-y-2.5 flex-1">
-                  {p.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2 text-sm text-ink">
-                      <Check
-                        className="w-4 h-4 text-primary flex-shrink-0 mt-0.5"
-                        strokeWidth={2.6}
-                      />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className={`mt-6 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                    i === 1
-                      ? "bg-primary text-white hover:bg-primary-dark"
-                      : "border border-line text-ink hover:bg-cream"
+          {/* Packs par saison */}
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+            {packs.map((p) => {
+              const highlighted = p.code === HIGHLIGHTED_PLAN;
+              const perPilgrim = pricePerPilgrim(p);
+              return (
+                <article
+                  key={p.code}
+                  className={`rounded-2xl border p-5 flex flex-col ${
+                    highlighted ? "border-gold bg-cream shadow-lg" : "border-line bg-white"
                   }`}
                 >
-                  {t("plans.cta")}
-                  <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
-                </a>
-              </article>
-            ))}
+                  {highlighted && (
+                    <span className="self-start mb-3 px-2.5 py-1 rounded-full bg-gold text-white text-[10px] font-black uppercase tracking-wider">
+                      {t("plans.badge")}
+                    </span>
+                  )}
+                  <h3 className="text-lg font-black text-ink [font-family:var(--font-playfair)]">
+                    {t("plans.packName", { count: p.pilgrimQuota ?? 0 })}
+                  </h3>
+                  <div className="mt-3 pb-3 border-b border-line/60">
+                    <span className="text-2xl font-black text-ink tracking-tight [font-family:var(--font-playfair)]">
+                      {formatFcfa(p.seasonPrice)}
+                    </span>
+                    <span className="ms-1 text-xs font-bold text-ink-muted uppercase tracking-wider">
+                      {t("plans.perSeason")}
+                    </span>
+                    {perPilgrim && (
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {t("plans.perPilgrim", { amount: formatFcfa(perPilgrim) })}
+                      </p>
+                    )}
+                  </div>
+                  <ul className="mt-4 space-y-2 flex-1 text-sm text-ink">
+                    <li className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" strokeWidth={2.6} />
+                      <span>{t("plans.smsIncluded", { count: (p.smsIncluded ?? 0).toLocaleString("fr-FR") })}</span>
+                    </li>
+                    {p.customDomain && (
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" strokeWidth={2.6} />
+                        <span>{t("plans.domain")}</span>
+                      </li>
+                    )}
+                  </ul>
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    className={`mt-5 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                      highlighted
+                        ? "bg-primary text-white hover:bg-primary-dark"
+                        : "border border-line text-ink hover:bg-cream"
+                    }`}
+                  >
+                    {t("plans.cta")}
+                    <ArrowRight className="w-4 h-4 rtl:rotate-180" strokeWidth={2.4} />
+                  </a>
+                </article>
+              );
+            })}
+
+            {/* Réseau : sur devis */}
+            <article className="rounded-2xl border border-line bg-ink text-white p-5 flex flex-col">
+              <h3 className="text-lg font-black [font-family:var(--font-playfair)]">{t("plans.network.name")}</h3>
+              <p className="mt-1 text-xs text-white/70">{t("plans.network.tagline")}</p>
+              <div className="mt-3 pb-3 border-b border-white/15">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/60">{t("plans.from")}</p>
+                <span className="text-2xl font-black tracking-tight [font-family:var(--font-playfair)]">
+                  {formatFcfa(network.seasonPrice)}
+                </span>
+                <span className="ms-1 text-xs font-bold text-white/60 uppercase tracking-wider">
+                  {t("plans.perSeason")}
+                </span>
+              </div>
+              <ul className="mt-4 space-y-2 flex-1 text-sm">
+                {networkPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" strokeWidth={2.6} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="mt-5 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold bg-white text-ink hover:bg-cream transition-colors"
+              >
+                {t("plans.ctaQuote")}
+                <ArrowRight className="w-4 h-4 rtl:rotate-180" strokeWidth={2.4} />
+              </a>
+            </article>
+          </div>
+
+          {/* Inclus dans chaque pack + comparatif */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-line p-6">
+              <h3 className="text-lg font-black text-ink [font-family:var(--font-playfair)]">
+                {t("plans.includedTitle")}
+              </h3>
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                {included.map((point) => (
+                  <li key={point} className="flex items-start gap-2 text-sm text-ink">
+                    <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" strokeWidth={2.6} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-line p-6">
+              <h3 className="text-lg font-black text-ink [font-family:var(--font-playfair)]">
+                {t("plans.compare.title")}
+              </h3>
+              <p className="mt-1 text-sm text-ink-muted">{t("plans.compare.subtitle")}</p>
+              <table className="mt-4 w-full text-sm">
+                <thead>
+                  <tr className="text-xs uppercase tracking-wider text-ink-muted">
+                    <th className="text-start font-bold pb-2" />
+                    <th className="font-bold pb-2 px-2 w-28">{t("plans.compare.colOther")}</th>
+                    <th className="font-bold pb-2 px-2 w-28 text-primary">{t("plans.compare.colUs")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/60">
+                  {compareRows.map((row) => (
+                    <tr key={row.label}>
+                      <td className="py-2.5 pe-2 text-ink">{row.label}</td>
+                      <td className="py-2.5 text-center">
+                        {row.other ? (
+                          <Check className="w-4 h-4 text-ink-muted inline" strokeWidth={2.6} />
+                        ) : (
+                          <X className="w-4 h-4 text-ink-soft inline" strokeWidth={2.6} />
+                        )}
+                      </td>
+                      <td className="py-2.5 text-center">
+                        <Check className="w-4 h-4 text-primary inline" strokeWidth={2.6} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="mt-8 p-4 rounded-xl bg-cream border border-gold/30 text-center text-xs sm:text-sm text-ink-muted font-medium">

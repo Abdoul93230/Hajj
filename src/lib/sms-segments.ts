@@ -9,13 +9,16 @@
 
 export const MAX_BULK_RECIPIENTS = 200;
 
-export const SMS_SOURCES = ["ACCOUNT", "PAYMENT", "MANUAL"] as const;
+// PLATFORM = message de la plateforme à l'agence (création d'agence) : il n'est
+// pas décompté du crédit SMS de l'agence.
+export const SMS_SOURCES = ["ACCOUNT", "PAYMENT", "MANUAL", "PLATFORM"] as const;
 export type SmsSource = (typeof SMS_SOURCES)[number];
 
 export const SMS_SOURCE_LABELS: Record<SmsSource, string> = {
   ACCOUNT: "Création de compte",
   PAYMENT: "Versement",
   MANUAL: "Envoi manuel",
+  PLATFORM: "Message plateforme",
 };
 
 export type SmsStatus = "SENT" | "FAILED" | "SKIPPED";
@@ -50,8 +53,8 @@ export const SMS_TEMPLATES: { key: string; label: string; body: string }[] = [
     key: "welcome",
     label: "Bienvenue (compte créé)",
     body:
-      "{{agence}} : bienvenue {{nom}} ! Votre compte pèlerin est créé. " +
-      "Complétez votre dossier pour finaliser votre inscription.",
+      "{{agence}} : bienvenue {{nom}}, votre compte pèlerin est créé. " +
+      "Complétez votre dossier en ligne.",
   },
   {
     key: "payment",

@@ -37,6 +37,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { normalizePlan } from "../src/lib/plans";
 
 const prisma = new PrismaClient();
 
@@ -88,7 +89,7 @@ async function ensurePlatformTenant() {
       slug: PLATFORM_SLUG,
       name: "Hajj Platform",
       email: "platform@hajj-platform.com",
-      plan: "ENTERPRISE",
+      plan: "NETWORK",
       status: "PLATFORM",
     },
   });
@@ -147,7 +148,7 @@ async function ensureAgencyTenant() {
       phone: envOpt("BOOTSTRAP_TENANT_PHONE"),
       address: envOpt("BOOTSTRAP_TENANT_ADDRESS"),
       country: envOr("BOOTSTRAP_TENANT_COUNTRY", "NE"),
-      plan: envOr("BOOTSTRAP_TENANT_PLAN", "PRO") as "STARTER" | "PRO" | "ENTERPRISE",
+      plan: normalizePlan(envOr("BOOTSTRAP_TENANT_PLAN", "PACK_100")),
       status: "ACTIVE",
     },
   });

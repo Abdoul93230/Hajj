@@ -98,7 +98,7 @@ async function generateReference(tenantId: string): Promise<string> {
 
 // ─── POST /api/agency-admin/payments ─────────────────────────────────────────
 export async function POST(req: Request) {
-  const { session, error } = await requireAgencySession();
+  const { session, error } = await requireAgencySession({ write: true });
   if (error) return error;
   const tenantId = session.tenantId;
 
