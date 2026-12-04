@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { PLATFORM_NAME } from "@/lib/platform-brand";
 import { planBadge } from "./tenants/access-badge";
 import { ACTIVATION_FEE, SMS_ALERT_RATIO, formatFcfa } from "@/lib/plans";
-import { balanceDue, computeAccess, countPeriodSms, smsLimit } from "@/lib/subscription";
+import { balanceDue, computeAccess, countPeriodSms, paidAmount, smsLimit } from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -21,10 +21,12 @@ function formatDate(d: Date) {
 }
 
 async function getStats() {
-  const [totalTenants, activeTenants, totalUsers, totalReservations, recentTenants] = await Promise.all([
+  const [totalTenants, activeTenants, totalUsers, totalPilgrims, totalReservations, recentTenants] = await Promise.all([
     prisma.tenant.count({ where: { status: { not: "PLATFORM" } } }),
     prisma.tenant.count({ where: { status: "ACTIVE" } }),
-    prisma.user.count({ where: { role: { not: "SUPER_ADMIN" }, active: true } }),
+    // Équipes des agences uniquement (les pèlerins ont leur propre carte)
+    prisma.user.count({ where: { role: { in: ["AGENCY_ADMIN", "AGENCY_AGENT"] }, active: true } }),
+    prisma.user.count({ where: { role: "PILGRIM", active: true } }),
     prisma.reservation.count({ where: { status: "CONFIRMED" } }),
     prisma.tenant.findMany({
       where: { status: { not: "PLATFORM" } },
@@ -40,7 +42,61 @@ async function getStats() {
       },
     }),
   ]);
-  return { totalTenants, activeTenants, totalUsers, totalReservations, recentTenants };
+  return { totalTenants, activeTenants, totalUsers, totalPilgrims, totalReservations, recentTenants };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const YEAR_DAYS = 365;
+
+/**
+ * Revenus de la plateforme. Les abonnements sont ANNUELS (une saison de 12
+ * mois payée d'avance) : l'indicateur de référence est l'ARR, le MRR n'en est
+ * que le douzième (lissage mensuel, pas un encaissement mensuel).
+ *   · ARR       = prix annualisé des abonnements payants EN COURS aujourd'hui
+ *                 (essais, saisons offertes et reprises valent 0)
+ *   · signés    = abonnements payants déjà enregistrés qui démarrent plus tard
+ *                 (renouvellements anticipés) : pas encore dans l'ARR
+ *   · encaissé  = abonnements + mises en service encaissés sur 12 mois glissants
+ * Les agences suspendues ou résiliées ne comptent pas dans l'ARR.
+ */
+async function getRevenue() {
+  const now = new Date();
+  const yearAgo = new Date(now.getTime() - YEAR_DAYS * DAY_MS);
+  const [subscriptions, activations] = await Promise.all([
+    prisma.subscription.findMany({
+      where: { status: "ACTIVE", kind: "PAID", tenant: { status: { notIn: ["PLATFORM", "SUSPENDED", "CANCELLED"] } } },
+    }),
+    prisma.tenant.findMany({
+      where: { status: { not: "PLATFORM" }, activationPaidAt: { gte: yearAgo } },
+      select: { activationPrice: true },
+    }),
+  ]);
+
+  let arr = 0;
+  let signed = 0;
+  let collectedSubscriptions = 0;
+  const payingTenants = new Set<string>();
+  for (const s of subscriptions) {
+    const days = Math.max(1, (s.endsAt.getTime() - s.startsAt.getTime()) / DAY_MS);
+    const annualized = (s.price * YEAR_DAYS) / days;
+    if (s.startsAt <= now && now < s.endsAt) {
+      arr += annualized;
+      payingTenants.add(s.tenantId);
+    } else if (s.startsAt > now) {
+      signed += s.price;
+    }
+    if (s.paidAt && s.paidAt >= yearAgo) collectedSubscriptions += paidAmount(s);
+  }
+  const collectedActivations = activations.reduce((sum, t) => sum + (t.activationPrice ?? 0), 0);
+
+  return {
+    arr: Math.round(arr),
+    mrr: Math.round(arr / 12),
+    signed,
+    payingTenants: payingTenants.size,
+    collected: collectedSubscriptions + collectedActivations,
+    collectedActivations,
+  };
 }
 
 type WatchItem = { tenantId: string; tenantName: string; kind: "sms" | "activation" | "balance"; text: string; amount: number };
@@ -91,7 +147,7 @@ async function getWatchlist(): Promise<WatchItem[]> {
 }
 
 export default async function SuperAdminDashboard() {
-  const [stats, watchlist] = await Promise.all([getStats(), getWatchlist()]);
+  const [stats, watchlist, revenue] = await Promise.all([getStats(), getWatchlist(), getRevenue()]);
   const toCollect = watchlist.reduce((sum, i) => sum + i.amount, 0);
 
   return (
@@ -105,9 +161,40 @@ export default async function SuperAdminDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Agences enregistrées" value={stats.totalTenants} sub={`${stats.activeTenants} actives`} color="amber" icon={<AgencyIcon />} />
-        <StatCard label="Utilisateurs actifs"  value={stats.totalUsers}   sub="Admins & agents"            color="blue"  icon={<UsersIcon />} />
+        <StatCard label="Équipes agences"      value={stats.totalUsers}   sub="Admins & agents actifs"     color="blue"  icon={<UsersIcon />} />
+        <StatCard label="Pèlerins"             value={stats.totalPilgrims} sub="Comptes actifs, toutes agences" color="purple" icon={<UsersIcon />} />
         <StatCard label="Réservations conf."   value={stats.totalReservations} sub="Total plateforme"      color="green" icon={<BookIcon />} />
-        <StatCard label="Revenus MRR"          value="—"                  sub="Bientôt disponible"          color="purple" icon={<MoneyIcon />} />
+      </div>
+
+      {/* Revenus : abonnements annuels → ARR (MRR = lissage mensuel) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <StatCard
+          label="Revenu annuel récurrent (ARR)"
+          value={formatFcfa(revenue.arr)}
+          sub={
+            `≈ ${formatFcfa(revenue.mrr)} / mois (MRR) · ${revenue.payingTenants} agence(s) payante(s)` +
+            (revenue.signed > 0 ? ` · + ${formatFcfa(revenue.signed)} de renouvellements signés` : "")
+          }
+          color="purple"
+          icon={<MoneyIcon />}
+          compact
+        />
+        <StatCard
+          label="Encaissé sur 12 mois"
+          value={formatFcfa(revenue.collected)}
+          sub={`dont ${formatFcfa(revenue.collectedActivations)} de mises en service`}
+          color="green"
+          icon={<MoneyIcon />}
+          compact
+        />
+        <StatCard
+          label="À encaisser"
+          value={formatFcfa(toCollect)}
+          sub="Mises en service et abonnements non réglés"
+          color="amber"
+          icon={<MoneyIcon />}
+          compact
+        />
       </div>
 
       {/* À surveiller : SMS, encaissements */}
@@ -208,9 +295,11 @@ export default async function SuperAdminDashboard() {
 // ── Composants ─────────────────────────────────────────────────────────────────
 
 function StatCard({
-  label, value, sub, color, icon,
+  label, value, sub, color, icon, compact = false,
 }: {
   label: string; value: string | number; sub: string; color: string; icon: React.ReactNode;
+  /** Montants : police plus petite pour tenir sur une ligne. */
+  compact?: boolean;
 }) {
   const colorMap: Record<string, string> = {
     amber:  "bg-amber-500/10 text-amber-400",
@@ -226,7 +315,7 @@ function StatCard({
           {icon}
         </div>
       </div>
-      <p className="text-white text-3xl font-bold">{value}</p>
+      <p className={`text-white font-bold ${compact ? "text-2xl" : "text-3xl"}`}>{value}</p>
       <p className="text-gray-500 text-xs mt-1">{sub}</p>
     </div>
   );
