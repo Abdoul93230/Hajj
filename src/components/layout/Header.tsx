@@ -197,14 +197,15 @@ export default function Header({
               {/* Slot logo : le lockup hajj-e est horizontal (~3:1) — boîte large
                   + object-contain pour l'afficher entier (l'ancien object-cover
                   + scale-x[1.5] le recadrait dans un carré). Les logos carrés
-                  d'agences restent alignés à gauche, sans déformation. */}
-              <div className="h-[52px] w-[124px] sm:w-[156px] flex-shrink-0">
+                  d'agences ne gardent que leur propre largeur (pas de vide
+                  entre le logo et le nom). */}
+              <div className="h-[52px] flex-shrink-0 flex items-center">
                 <Image
                   src={logoSrc}
                   alt={brandName}
                   width={156}
                   height={52}
-                  className="h-full w-full object-contain object-left"
+                  className="h-full w-auto max-w-[124px] sm:max-w-[156px] object-contain"
                 />
               </div>
               <div className="flex flex-col leading-none">

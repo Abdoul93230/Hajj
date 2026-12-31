@@ -3,7 +3,13 @@
   "name": "Addawa Wal Irchad",
   "assets": {
     "logoUrl": "logo.png",
-    "founderImageUrl": "visuel-kaaba.jpg"
+    "founderImageUrl": "visuel-kaaba.jpg",
+    "heroImageUrl": "kaaba-nuit-large.jpg",
+    "offersBannerUrl": "kaaba-nuit-large.jpg",
+    "guideBannerUrl": "kaaba-nuit-large.jpg",
+    "hajjImageUrl": "kaaba-nuit.jpg",
+    "makkahImageUrl": "kaaba-jour.jpg",
+    "oumraRamadanImageUrl": "kaaba-jour.jpg"
   },
   "theme": {
     "primaryColor": "#005C33",
