@@ -35,6 +35,8 @@ const args = process.argv.slice(2);
 const dir = path.resolve(args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--slug") ?? "");
 const APPLY = args.includes("--apply");
 const PREVIEW = args.includes("--preview");
+/** --no-assets : ne renvoie pas les images (garde celles déjà en ligne). */
+const NO_ASSETS = args.includes("--no-assets");
 const SLUG = args.includes("--slug") ? args[args.indexOf("--slug") + 1] : undefined;
 
 /** Envoi Cloudinary (mêmes identifiants que l'application : CLOUDINARY_*). */
@@ -74,7 +76,7 @@ async function main() {
 
     // Images : vérifiées en simulation, envoyées seulement avec --apply
     const assetUrls: Record<string, string> = {};
-    for (const [key, name] of Object.entries(spec.assets ?? {})) {
+    for (const [key, name] of Object.entries(NO_ASSETS ? {} : spec.assets ?? {})) {
       const p = path.join(dir, name);
       if (!existsSync(p)) throw new Error(`image introuvable : ${p}`);
       if (!APPLY) {

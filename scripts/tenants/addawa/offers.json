@@ -1,0 +1,51 @@
+{
+  "slug": "addaawa",
+  "seasonYear": 2027,
+  "source": "Affiches Addawa Wal Irchad (Hajj 2027, Umrah Ramadan) — tarifs provisoires, dates non communiquées",
+  "offers": [
+    {
+      "slug": "hadj-2027-vol-charter",
+      "type": "HAJJ",
+      "titleFr": "Hadj 2027 — Vol charter",
+      "titleEn": "Hajj 2027 — Charter flight",
+      "titleAr": "الحج 2027 — رحلة شارتر",
+      "descFr": "Tarif provisoire, formule vol charter. Comprend le billet d'avion, l'hébergement, le visa et le transport. Pièces à fournir : carte nationale, photos d'identité, carte de santé, frais d'inscription.",
+      "descEn": "Provisional price, charter flight package. Includes airfare, accommodation, visa and transport. Required: national ID card, ID photos, health card, registration fee.",
+      "descAr": "سعر مؤقت، باقة رحلة شارتر. تشمل تذكرة الطيران والإقامة والتأشيرة والنقل. المستندات المطلوبة: البطاقة الوطنية، صور شخصية، البطاقة الصحية، رسوم التسجيل.",
+      "priceAdult": 3185000
+    },
+    {
+      "slug": "hadj-2027-vol-regulier",
+      "type": "HAJJ",
+      "titleFr": "Hadj 2027 — Vol régulier",
+      "titleEn": "Hajj 2027 — Scheduled flight",
+      "titleAr": "الحج 2027 — رحلة منتظمة",
+      "descFr": "Tarif provisoire, formule vol régulier. Comprend le billet d'avion, l'hébergement, le visa et le transport. Pièces à fournir : carte nationale, photos d'identité, carte de santé, frais d'inscription.",
+      "descEn": "Provisional price, scheduled flight package. Includes airfare, accommodation, visa and transport. Required: national ID card, ID photos, health card, registration fee.",
+      "descAr": "سعر مؤقت، باقة رحلة منتظمة. تشمل تذكرة الطيران والإقامة والتأشيرة والنقل. المستندات المطلوبة: البطاقة الوطنية، صور شخصية، البطاقة الصحية، رسوم التسجيل.",
+      "priceAdult": 3550000
+    },
+    {
+      "slug": "hadj-2027-diaspora",
+      "type": "HAJJ",
+      "titleFr": "Hadj 2027 — Diaspora",
+      "titleEn": "Hajj 2027 — Diaspora",
+      "titleAr": "الحج 2027 — الجالية",
+      "descFr": "Tarif provisoire, formule diaspora. Pièces à fournir : carte nationale, photos d'identité, carte de santé, frais d'inscription. Contactez l'agence pour le détail de la formule.",
+      "descEn": "Provisional price, diaspora package. Required: national ID card, ID photos, health card, registration fee. Contact the agency for package details.",
+      "descAr": "سعر مؤقت، باقة الجالية. المستندات المطلوبة: البطاقة الوطنية، صور شخصية، البطاقة الصحية، رسوم التسجيل. تواصلوا مع الوكالة لتفاصيل الباقة.",
+      "priceAdult": 2400000
+    },
+    {
+      "slug": "oumra-ramadan-2027",
+      "type": "UMRAH",
+      "titleFr": "Oumra Ramadan 2027",
+      "titleEn": "Umrah Ramadan 2027",
+      "titleAr": "عمرة رمضان 2027",
+      "descFr": "Visite de la Maison d'Allah : repos pour l'âme, plaisir pour le cœur. Tarif provisoire. Comprend le billet d'avion, l'hébergement, le visa et le transport. Pièces à fournir : carte nationale, photos d'identité, carte de santé, frais d'inscription.",
+      "descEn": "A visit to the House of Allah: rest for the soul, joy for the heart. Provisional price. Includes airfare, accommodation, visa and transport. Required: national ID card, ID photos, health card, registration fee.",
+      "descAr": "زيارة بيت الله: راحة للروح وسرور للقلب. سعر مؤقت. تشمل تذكرة الطيران والإقامة والتأشيرة والنقل. المستندات المطلوبة: البطاقة الوطنية، صور شخصية، البطاقة الصحية، رسوم التسجيل.",
+      "priceAdult": 1950000
+    }
+  ]
+}
