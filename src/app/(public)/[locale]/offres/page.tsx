@@ -96,7 +96,13 @@ export default async function OffresPage() {
         soldOut: maxCapacity > 0 && confirmed >= maxCapacity,
       };
     })
-    .filter((o) => o.seasonYear === currentYear)
+    // Saison en cours, saisons à venir, et offres d'une saison passée dont le
+    // départ n'a pas encore eu lieu (ex. Hadj vendu en fin d'année précédente).
+    .filter(
+      (o) =>
+        o.seasonYear >= currentYear ||
+        (o.departureDate !== null && !o.expired)
+    )
     .sort((a, b) => {
       // Hajj d'abord (1 offre/an), puis Omra par date de départ (sans date à la fin)
       if (a.type !== b.type) return a.type === "HAJJ" ? -1 : 1;

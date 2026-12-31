@@ -38,7 +38,12 @@ export default async function VoyagesPage() {
       tenantId,
       type: "HAJJ",
       active: true,
-      OR: [{ seasonYear: selectedYear }, { seasonYear: null, createdAt: { gte: from, lt: to } }],
+      OR: [
+        { seasonYear: selectedYear },
+        { seasonYear: null, createdAt: { gte: from, lt: to } },
+        // Un Hadj déjà ouvert pour la saison suivante suffit : pas de brouillon
+        ...(selectedYear === currentYear ? [{ seasonYear: { gt: currentYear } }] : []),
+      ],
     },
   });
   // Pas d'écriture implicite quand l'espace est en lecture seule (abonnement échu)
@@ -64,7 +69,13 @@ export default async function VoyagesPage() {
     where: {
       tenantId,
       active: true,
-      OR: [{ seasonYear: selectedYear }, { seasonYear: null, createdAt: { gte: from, lt: to } }],
+      OR: [
+        { seasonYear: selectedYear },
+        { seasonYear: null, createdAt: { gte: from, lt: to } },
+        // Saison en cours : les offres déjà ouvertes pour la saison suivante
+        // (ex. Hadj de l'an prochain créé en fin d'année) restent visibles.
+        ...(selectedYear === currentYear ? [{ seasonYear: { gt: currentYear } }] : []),
+      ],
     },
     include: {
       _count: {
