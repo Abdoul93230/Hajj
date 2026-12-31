@@ -1,0 +1,415 @@
+{
+  "slug": "addaawa",
+  "name": "Addawa Wal Irchad",
+  "assets": {
+    "logoUrl": "logo.png",
+    "founderImageUrl": "visuel-kaaba.jpg"
+  },
+  "theme": {
+    "primaryColor": "#005C33",
+    "accentColor": "#EB7D02",
+    "phone": "+22796974019",
+    "whatsappNumber": "+22796974019",
+    "hiddenSections": [
+      "testimonials",
+      "stats",
+      "founder",
+      "history",
+      "accreditations"
+    ],
+    "content": {
+      "announcement.text": {
+        "fr": "Bienvenue chez Addawa Wal Irchad — Hadj 2027 et Oumra Ramadan : inscriptions ouvertes, tarifs provisoires disponibles.",
+        "en": "Welcome to Addawa Wal Irchad — Hajj 2027 and Ramadan Umrah: registrations open, provisional prices available.",
+        "ar": "مرحباً بكم في وكالة الدعوة والإرشاد — الحج 2027 وعمرة رمضان: التسجيل مفتوح والأسعار المؤقتة متاحة."
+      },
+      "header.announcement1": {
+        "fr": "Addawa Wal Irchad — Expérience, Ponctualité, Performance",
+        "en": "Addawa Wal Irchad — Experience, Punctuality, Performance",
+        "ar": "وكالة الدعوة والإرشاد — خبرة، انضباط، أداء"
+      },
+      "header.hajjLink1": {
+        "fr": "Oumra Ramadan 2027",
+        "en": "Ramadan Umrah 2027",
+        "ar": "عمرة رمضان 2027"
+      },
+      "header.hajjLink2": {
+        "fr": "Hadj 2027",
+        "en": "Hajj 2027",
+        "ar": "حج 2027"
+      },
+      "header.hajjLink3": {
+        "fr": "Tarifs provisoires",
+        "en": "Provisional prices",
+        "ar": "الأسعار المؤقتة"
+      },
+      "home.heroBadge": {
+        "fr": "Agence de voyage Hadj & Oumra — Niamey, Niger",
+        "en": "Hajj & Umrah travel agency — Niamey, Niger",
+        "ar": "وكالة سفر للحج والعمرة — نيامي، النيجر"
+      },
+      "home.heroSubtitle": {
+        "fr": "Addawa Wal Irchad, une agence compétente dans l'organisation du Hadj et de la Oumra : billet d'avion, hébergement, visa et transport, depuis Niamey jusqu'aux Lieux Saints.",
+        "en": "Addawa Wal Irchad, a skilled agency for organising Hajj and Umrah: flights, accommodation, visa and transport, from Niamey to the Holy Places.",
+        "ar": "وكالة الدعوة والإرشاد، وكالة متمكنة في تنظيم الحج والعمرة: تذاكر الطيران والإقامة والتأشيرة والنقل، من نيامي إلى الأماكن المقدسة."
+      },
+      "home.ctaOumra2026": {
+        "fr": "OUMRA RAMADAN 2027",
+        "en": "RAMADAN UMRAH 2027",
+        "ar": "عمرة رمضان 2027"
+      },
+      "home.ctaOumraRamadan": {
+        "fr": "HADJ 2027 — VOL CHARTER",
+        "en": "HAJJ 2027 — CHARTER",
+        "ar": "حج 2027 — رحلة خاصة"
+      },
+      "home.ctaHajj2027": {
+        "fr": "HADJ 2027 — DIASPORA",
+        "en": "HAJJ 2027 — DIASPORA",
+        "ar": "حج 2027 — الجالية"
+      },
+      "home.ticker": {
+        "fr": [
+          "Inscriptions Hadj 2027 ouvertes",
+          "Oumra Ramadan 2027 : 1 950 000 FCFA (tarif provisoire)",
+          "Hadj 2027 vol charter : 3 185 000 FCFA",
+          "Hadj 2027 vol régulier : 3 550 000 FCFA",
+          "Hadj 2027 diaspora : 2 400 000 FCFA",
+          "Expérience · Ponctualité · Performance"
+        ],
+        "en": [
+          "Hajj 2027 registrations open",
+          "Ramadan Umrah 2027: 1,950,000 FCFA (provisional price)",
+          "Hajj 2027 charter flight: 3,185,000 FCFA",
+          "Hajj 2027 scheduled flight: 3,550,000 FCFA",
+          "Hajj 2027 diaspora: 2,400,000 FCFA",
+          "Experience · Punctuality · Performance"
+        ],
+        "ar": [
+          "التسجيل لحج 2027 مفتوح",
+          "عمرة رمضان 2027: 1 950 000 فرنك (سعر مؤقت)",
+          "حج 2027 رحلة خاصة: 3 185 000 فرنك",
+          "حج 2027 رحلة منتظمة: 3 550 000 فرنك",
+          "حج 2027 للجالية: 2 400 000 فرنك",
+          "خبرة · انضباط · أداء"
+        ]
+      },
+      "home.includedTitle": {
+        "fr": "Tout est organisé pour vous",
+        "en": "Everything is organised for you",
+        "ar": "كل شيء منظم من أجلكم"
+      },
+      "home.includedItems": {
+        "fr": [
+          "Billet d'avion",
+          "Hébergement",
+          "Transport",
+          "Accompagnement",
+          "Visa",
+          "Tarifs adaptés (charter, régulier, diaspora)"
+        ],
+        "en": [
+          "Flight ticket",
+          "Accommodation",
+          "Transport",
+          "Guidance",
+          "Visa",
+          "Adapted prices (charter, scheduled, diaspora)"
+        ],
+        "ar": [
+          "تذكرة الطيران",
+          "الإقامة",
+          "النقل",
+          "المرافقة",
+          "التأشيرة",
+          "أسعار مناسبة (خاصة، منتظمة، الجالية)"
+        ]
+      },
+      "home.oumraSlots": {
+        "fr": [
+          {
+            "title": "OUMRA RAMADAN 2027",
+            "dates": "Pendant le mois de Ramadan",
+            "price": "1 950 000 FCFA/pers (tarif provisoire)",
+            "badge": "Inscriptions ouvertes"
+          },
+          {
+            "title": "OUMRA — AUTRES PÉRIODES",
+            "dates": null,
+            "price": null,
+            "badge": "Bientôt"
+          }
+        ],
+        "en": [
+          {
+            "title": "RAMADAN UMRAH 2027",
+            "dates": "During the month of Ramadan",
+            "price": "1,950,000 FCFA/pers (provisional price)",
+            "badge": "Registrations open"
+          },
+          {
+            "title": "UMRAH — OTHER PERIODS",
+            "dates": null,
+            "price": null,
+            "badge": "Coming soon"
+          }
+        ],
+        "ar": [
+          {
+            "title": "عمرة رمضان 2027",
+            "dates": "خلال شهر رمضان",
+            "price": "1 950 000 فرنك للفرد (سعر مؤقت)",
+            "badge": "التسجيل مفتوح"
+          },
+          {
+            "title": "العمرة — فترات أخرى",
+            "dates": null,
+            "price": null,
+            "badge": "قريباً"
+          }
+        ]
+      },
+      "home.oumraRamadanText": {
+        "fr": "Visite de la Maison d'Allah : repos pour l'âme, plaisir pour le cœur. Accomplissez la Oumra pendant le mois béni de Ramadan avec une agence compétente.",
+        "en": "A visit to the House of Allah: rest for the soul, joy for the heart. Perform Umrah during the blessed month of Ramadan with a skilled agency.",
+        "ar": "زيارة بيت الله: راحة للروح وسرور للقلب. أدّوا العمرة في شهر رمضان المبارك مع وكالة متمكنة."
+      },
+      "home.oumraRamadanFeatures": {
+        "fr": [
+          "Tarif provisoire : 1 950 000 FCFA",
+          "Billet d'avion et hébergement",
+          "Visa et transport",
+          "Pièces : carte nationale, photos d'identité, carte de santé",
+          "Frais d'inscription à prévoir"
+        ],
+        "en": [
+          "Provisional price: 1,950,000 FCFA",
+          "Flight ticket and accommodation",
+          "Visa and transport",
+          "Documents: national ID card, ID photos, health card",
+          "Registration fees to plan for"
+        ],
+        "ar": [
+          "السعر المؤقت: 1 950 000 فرنك",
+          "تذكرة الطيران والإقامة",
+          "التأشيرة والنقل",
+          "الوثائق: البطاقة الوطنية، صور شخصية، البطاقة الصحية",
+          "رسوم التسجيل"
+        ]
+      },
+      "home.hajjText": {
+        "fr": "Préparez le voyage de votre vie. Trois formules au tarif provisoire : vol charter, vol régulier ou diaspora.",
+        "en": "Prepare the journey of your life. Three options at provisional prices: charter flight, scheduled flight or diaspora.",
+        "ar": "استعدوا لرحلة العمر. ثلاث صيغ بأسعار مؤقتة: رحلة خاصة أو رحلة منتظمة أو الجالية."
+      },
+      "home.hajjFeatures": {
+        "fr": [
+          "Vol charter : 3 185 000 FCFA",
+          "Vol régulier : 3 550 000 FCFA",
+          "Diaspora : 2 400 000 FCFA",
+          "Billet d'avion, hébergement, visa et transport"
+        ],
+        "en": [
+          "Charter flight: 3,185,000 FCFA",
+          "Scheduled flight: 3,550,000 FCFA",
+          "Diaspora: 2,400,000 FCFA",
+          "Flight, accommodation, visa and transport"
+        ],
+        "ar": [
+          "رحلة خاصة: 3 185 000 فرنك",
+          "رحلة منتظمة: 3 550 000 فرنك",
+          "الجالية: 2 400 000 فرنك",
+          "الطيران والإقامة والتأشيرة والنقل"
+        ]
+      },
+      "home.hajjCardPrice": {
+        "fr": "dès 3 185 000 FCFA / pers. (vol charter, tarif provisoire)",
+        "en": "from 3,185,000 FCFA / pers. (charter, provisional price)",
+        "ar": "ابتداءً من 3 185 000 فرنك للفرد (رحلة خاصة، سعر مؤقت)"
+      },
+      "home.whyTitle": {
+        "fr": "Pourquoi choisir Addawa Wal Irchad ?",
+        "en": "Why choose Addawa Wal Irchad?",
+        "ar": "لماذا تختارون وكالة الدعوة والإرشاد؟"
+      },
+      "home.whySubtitle": {
+        "fr": "Expérience · Ponctualité · Performance",
+        "en": "Experience · Punctuality · Performance",
+        "ar": "خبرة · انضباط · أداء"
+      },
+      "home.whyItems": {
+        "fr": [
+          {
+            "title": "Expérience",
+            "content": "Une agence compétente dans l'organisation du Hadj et de la Oumra, qui connaît chaque étape de votre pèlerinage."
+          },
+          {
+            "title": "Ponctualité",
+            "content": "Des départs préparés à l'avance et un suivi rigoureux de votre dossier, du premier contact jusqu'au retour."
+          },
+          {
+            "title": "Performance",
+            "content": "Billet d'avion, hébergement, visa et transport : nous organisons l'ensemble pour que vous vous consacriez à votre adoration."
+          },
+          {
+            "title": "Des formules pour chacun",
+            "content": "Hadj en vol charter, en vol régulier ou pour la diaspora, et Oumra pendant le Ramadan."
+          },
+          {
+            "title": "Un dossier simple",
+            "content": "Carte nationale, photos d'identité, carte de santé et frais d'inscription : nous vous guidons pour le reste."
+          }
+        ],
+        "en": [
+          {
+            "title": "Experience",
+            "content": "A skilled agency for organising Hajj and Umrah, familiar with every step of your pilgrimage."
+          },
+          {
+            "title": "Punctuality",
+            "content": "Departures prepared in advance and careful follow-up of your file, from first contact to your return."
+          },
+          {
+            "title": "Performance",
+            "content": "Flights, accommodation, visa and transport: we organise everything so you can focus on worship."
+          },
+          {
+            "title": "Options for everyone",
+            "content": "Hajj by charter flight, scheduled flight or for the diaspora, and Umrah during Ramadan."
+          },
+          {
+            "title": "A simple file",
+            "content": "National ID card, ID photos, health card and registration fees: we guide you through the rest."
+          }
+        ],
+        "ar": [
+          {
+            "title": "الخبرة",
+            "content": "وكالة متمكنة في تنظيم الحج والعمرة، تعرف كل مرحلة من مراحل رحلتكم."
+          },
+          {
+            "title": "الانضباط",
+            "content": "رحلات محضّرة مسبقاً ومتابعة دقيقة لملفكم، من أول تواصل حتى العودة."
+          },
+          {
+            "title": "الأداء",
+            "content": "تذاكر الطيران والإقامة والتأشيرة والنقل: ننظم كل شيء لتتفرغوا للعبادة."
+          },
+          {
+            "title": "صيغ تناسب الجميع",
+            "content": "الحج برحلة خاصة أو منتظمة أو للجالية، والعمرة في رمضان."
+          },
+          {
+            "title": "ملف بسيط",
+            "content": "البطاقة الوطنية، صور شخصية، البطاقة الصحية ورسوم التسجيل: نرشدكم في الباقي."
+          }
+        ]
+      },
+      "home.faq.4.a": {
+        "fr": "Hadj 2027 (tarifs provisoires) : vol charter 3 185 000 FCFA, vol régulier 3 550 000 FCFA, diaspora 2 400 000 FCFA. Oumra Ramadan 2027 : 1 950 000 FCFA (tarif provisoire). Consultez notre page offres ou appelez-nous pour les dates.",
+        "en": "Hajj 2027 (provisional prices): charter flight 3,185,000 FCFA, scheduled flight 3,550,000 FCFA, diaspora 2,400,000 FCFA. Ramadan Umrah 2027: 1,950,000 FCFA (provisional). See our offers page or call us for the dates.",
+        "ar": "حج 2027 (أسعار مؤقتة): رحلة خاصة 3 185 000 فرنك، رحلة منتظمة 3 550 000 فرنك، الجالية 2 400 000 فرنك. عمرة رمضان 2027: 1 950 000 فرنك (سعر مؤقت). راجعوا صفحة العروض أو اتصلوا بنا لمعرفة المواعيد."
+      },
+      "home.ctaSubtitle": {
+        "fr": "Appelez-nous ou écrivez-nous : notre équipe répond à toutes vos questions.",
+        "en": "Call or write to us: our team will answer all your questions.",
+        "ar": "اتصلوا بنا أو راسلونا: فريقنا يجيب عن جميع أسئلتكم."
+      },
+      "home.aboutText": {
+        "fr": "Addawa Wal Irchad est une agence de voyage nigérienne spécialisée dans l'organisation du Hadj et de la Oumra.",
+        "en": "Addawa Wal Irchad is a Nigerien travel agency specialised in organising Hajj and Umrah.",
+        "ar": "وكالة الدعوة والإرشاد وكالة سفر نيجرية متخصصة في تنظيم الحج والعمرة."
+      },
+      "about.missionText": {
+        "fr": "Addawa Wal Irchad (وكالة الدعوة والإرشاد) est une agence de voyage spécialisée dans l'organisation du Hadj et de la Oumra. Notre mission : accompagner chaque pèlerin avec expérience, ponctualité et performance, en prenant en charge le billet d'avion, l'hébergement, le visa et le transport.",
+        "en": "Addawa Wal Irchad (وكالة الدعوة والإرشاد) is a travel agency specialised in organising Hajj and Umrah. Our mission: to support every pilgrim with experience, punctuality and performance, handling flights, accommodation, visa and transport.",
+        "ar": "وكالة الدعوة والإرشاد (Addawa Wal Irchad) وكالة سفر متخصصة في تنظيم الحج والعمرة. مهمتنا: مرافقة كل حاج ومعتمر بخبرة وانضباط وأداء، مع التكفل بتذاكر الطيران والإقامة والتأشيرة والنقل."
+      },
+      "about.historyTitle": {
+        "fr": "Notre agence",
+        "en": "Our agency",
+        "ar": "وكالتنا"
+      },
+      "about.historyText": {
+        "fr": "Basée à Niamey, derrière la Sonibank de Koubia, Addawa Wal Irchad accueille les pèlerins nigériens et de la diaspora pour le Hadj et la Oumra, avec des formules en vol charter, en vol régulier et pour la diaspora.",
+        "en": "Based in Niamey, behind Sonibank in Koubia, Addawa Wal Irchad welcomes pilgrims from Niger and the diaspora for Hajj and Umrah, with charter, scheduled and diaspora options.",
+        "ar": "يقع مقر وكالة الدعوة والإرشاد في نيامي خلف بنك سونيبنك بحي كوبيا، وتستقبل الحجاج والمعتمرين من النيجر ومن الجالية، بصيغ الرحلات الخاصة والمنتظمة وصيغة الجالية."
+      },
+      "about.address": {
+        "fr": "Siège social derrière la Sonibank de Koubia, Niamey, Niger",
+        "en": "Head office behind Sonibank, Koubia, Niamey, Niger",
+        "ar": "المقر الرئيسي خلف بنك سونيبنك، حي كوبيا، نيامي، النيجر"
+      },
+      "about.phone1": {
+        "fr": "+227 96 97 40 19 · +227 97 69 01 51",
+        "en": "+227 96 97 40 19 · +227 97 69 01 51",
+        "ar": "‎+227 96 97 40 19 · +227 97 69 01 51"
+      },
+      "about.phone2": {
+        "fr": "+227 91 11 03 74 · +227 87 57 57 57 · Turquie +90 538 957 85 59",
+        "en": "+227 91 11 03 74 · +227 87 57 57 57 · Turkey +90 538 957 85 59",
+        "ar": "‎+227 91 11 03 74 · +227 87 57 57 57 · تركيا ‎+90 538 957 85 59"
+      },
+      "offers.sejourDesc": {
+        "fr": "Addawa Wal Irchad organise votre voyage au départ de Niamey : billet d'avion, hébergement, visa et transport. Choisissez la formule qui vous convient — vol charter, vol régulier ou diaspora — et préparez votre pèlerinage en toute sérénité.",
+        "en": "Addawa Wal Irchad organises your journey from Niamey: flights, accommodation, visa and transport. Choose the option that suits you — charter, scheduled or diaspora — and prepare your pilgrimage with peace of mind.",
+        "ar": "تنظم وكالة الدعوة والإرشاد رحلتكم انطلاقاً من نيامي: تذاكر الطيران والإقامة والتأشيرة والنقل. اختاروا الصيغة المناسبة — رحلة خاصة أو منتظمة أو للجالية — واستعدوا لرحلتكم بكل طمأنينة."
+      },
+      "guide.bottomDesc": {
+        "fr": "Addawa Wal Irchad vous accompagne pour votre Hadj et votre Oumra.",
+        "en": "Addawa Wal Irchad supports you for your Hajj and Umrah.",
+        "ar": "وكالة الدعوة والإرشاد ترافقكم في حجكم وعمرتكم."
+      },
+      "guide.conclusionText2": {
+        "fr": "Une bonne préparation physique, mentale et spirituelle est essentielle. L'équipe Addawa Wal Irchad est là pour vous accompagner à chaque étape et vous permettre de vivre ce moment sacré en toute sérénité.",
+        "en": "Good physical, mental and spiritual preparation is essential. The Addawa Wal Irchad team is here to support you at every step so you can live this sacred moment with peace of mind.",
+        "ar": "الاستعداد البدني والذهني والروحي أمر أساسي. فريق وكالة الدعوة والإرشاد معكم في كل مرحلة لتعيشوا هذه اللحظة المقدسة بكل طمأنينة."
+      },
+      "footer.tagline": {
+        "fr": "Une agence compétente dans l'organisation du Hadj et de la Oumra",
+        "en": "A skilled agency for organising Hajj and Umrah",
+        "ar": "وكالة متمكنة في تنظيم الحج والعمرة"
+      },
+      "footer.brandDesc": {
+        "fr": "Agence de voyage Hadj & Oumra : billet d'avion, hébergement, visa et transport. Addawa Wal Irchad — Expérience, Ponctualité, Performance.",
+        "en": "Hajj & Umrah travel agency: flights, accommodation, visa and transport. Addawa Wal Irchad — Experience, Punctuality, Performance.",
+        "ar": "وكالة سفر للحج والعمرة: تذاكر الطيران والإقامة والتأشيرة والنقل. وكالة الدعوة والإرشاد — خبرة، انضباط، أداء."
+      },
+      "footer.email": {
+        "fr": "mabdoulgani@gmail.com",
+        "en": "mabdoulgani@gmail.com",
+        "ar": "mabdoulgani@gmail.com"
+      },
+      "footer.hours": {
+        "fr": "Aussi : +227 97 69 01 51 · +227 91 11 03 74",
+        "en": "Also: +227 97 69 01 51 · +227 91 11 03 74",
+        "ar": "أيضًا: ‎+227 97 69 01 51 · ‎+227 91 11 03 74"
+      },
+      "footer.offerUmrah2026": {
+        "fr": "Oumra Ramadan 2027",
+        "en": "Ramadan Umrah 2027",
+        "ar": "عمرة رمضان 2027"
+      },
+      "footer.offerUmrahRamadan": {
+        "fr": "Hadj 2027 — vol charter",
+        "en": "Hajj 2027 — charter",
+        "ar": "حج 2027 — رحلة خاصة"
+      },
+      "footer.offerHajj2027": {
+        "fr": "Hadj 2027 — diaspora",
+        "en": "Hajj 2027 — diaspora",
+        "ar": "حج 2027 — الجالية"
+      },
+      "footer.copyright": {
+        "fr": "© 2026 Addawa Wal Irchad — Tous droits réservés",
+        "en": "© 2026 Addawa Wal Irchad — All rights reserved",
+        "ar": "© 2026 وكالة الدعوة والإرشاد — جميع الحقوق محفوظة"
+      },
+      "metaDescription": {
+        "fr": "Addawa Wal Irchad, agence de voyage Hadj & Oumra à Niamey : Hadj 2027 (vol charter, régulier, diaspora) et Oumra Ramadan. Billet d'avion, hébergement, visa, transport.",
+        "en": "Addawa Wal Irchad, Hajj & Umrah travel agency in Niamey: Hajj 2027 (charter, scheduled, diaspora) and Ramadan Umrah. Flights, accommodation, visa, transport.",
+        "ar": "وكالة الدعوة والإرشاد، وكالة سفر للحج والعمرة في نيامي: حج 2027 (رحلة خاصة، منتظمة، الجالية) وعمرة رمضان. الطيران، الإقامة، التأشيرة، النقل."
+      }
+    }
+  }
+}

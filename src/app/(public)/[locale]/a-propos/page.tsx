@@ -1,8 +1,14 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { MapPin, Phone, Award } from "lucide-react";
+import { useTenantBranding } from "@/components/tenant/TenantBranding";
 
 export default function AboutPage() {
   const t = useTranslations("about");
+  const hiddenSections = useTenantBranding()?.hiddenSections ?? [];
+  const showAccreditation = !hiddenSections.includes("accreditations");
+  const showStats = !hiddenSections.includes("stats");
 
   return (
     <div className="py-16">
@@ -26,13 +32,15 @@ export default function AboutPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-start gap-3">
-                <Award size={20} className="text-primary mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="font-semibold text-gray-900">{t("accreditation")}</p>
-                  <p className="text-sm text-gray-500">{t("group")}</p>
+              {showAccreditation && (
+                <div className="flex items-start gap-3">
+                  <Award size={20} className="text-primary mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-semibold text-gray-900">{t("accreditation")}</p>
+                    <p className="text-sm text-gray-500">{t("group")}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="flex items-start gap-3">
                 <MapPin size={20} className="text-primary mt-0.5 flex-shrink-0" />
@@ -43,13 +51,14 @@ export default function AboutPage() {
                 <Phone size={20} className="text-primary flex-shrink-0" />
                 <div className="text-sm text-gray-600">
                   <p>{t("phone1")}</p>
-                  <p>{t("phone2")}</p>
+                  {t("phone2") && <p>{t("phone2")}</p>}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Right: Stats */}
+          {showStats && (
           <div className="grid grid-cols-2 gap-4">
             {[
               { value: "1998", label: t("statsYear") },
@@ -66,6 +75,7 @@ export default function AboutPage() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </div>
     </div>

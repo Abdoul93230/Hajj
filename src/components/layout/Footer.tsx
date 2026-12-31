@@ -53,6 +53,7 @@ export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const branding = useTenantBranding();
+  const hiddenSections = branding?.hiddenSections ?? [];
   const brandName = branding?.tenantName ?? "Hajj et Oumra ZAM";
   const logoSrc = branding?.logoUrl ?? DEFAULT_LOGO_URL;
   const SOCIAL = buildSocials(branding);
@@ -70,7 +71,7 @@ export default function Footer() {
     { label: tf("navAbout"),   href: "/a-propos" },
     { label: tf("navOffers"),  href: "/offres" },
     { label: tf("navGuide"),   href: "/guide-pelerin" },
-    { label: tf("navReviews"), href: "/avis" },
+    ...(hiddenSections.includes("testimonials") ? [] : [{ label: tf("navReviews"), href: "/avis" }]),
     { label: tf("navShop"),    href: "/boutique" },
     { label: tf("navContact"), href: "/contact" },
   ];
@@ -202,6 +203,7 @@ export default function Footer() {
               ))}
             </ul>
 
+            {!hiddenSections.includes("accreditations") && (
             <div className="mt-7">
               <p className="text-xs font-bold tracking-widest text-white/30 uppercase mb-3">{tf("accreditationsTitle")}</p>
               <div className="flex gap-3 flex-wrap items-center">
@@ -213,6 +215,7 @@ export default function Footer() {
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {/* Navigation */}

@@ -9,6 +9,7 @@ import { Menu, X, ShoppingCart, Globe, ChevronDown } from "lucide-react";
 import UserMenu from "./UserMenu";
 import { spaceHomeForRole, spaceLabelForRole, isLocaleAwareSpace } from "@/lib/space";
 import { useTenantBranding } from "@/components/tenant/TenantBranding";
+import type { HideableSection } from "@/lib/tenant-theme";
 import { DEFAULT_LOGO_URL } from "@/lib/tenant-theme";
 
 const locales = ["fr", "en", "ar"] as const;
@@ -95,6 +96,7 @@ export default function Header({
   // (éditeur « Textes du portail » → groupe « Annonce défilante »), traduit fr/en/ar.
   const announcement = useTranslations("announcement")("text").trim();
   const branding = useTenantBranding();
+  const hidden = (section: HideableSection) => !!branding?.hiddenSections?.includes(section);
   const brandName = branding?.tenantName ?? "Hajj et Oumra ZAM";
   const logoSrc = branding?.logoUrl ?? DEFAULT_LOGO_URL;
 
@@ -110,10 +112,10 @@ export default function Header({
         leftSubtitle: th("aboutLeftSubtitle"),
         rightImage: branding?.founderImageUrl ?? "/images/560922223_122098605927071313_4417420479539281621_n.jpg",
         links: [
-          { label: th("aboutLink1"), href: "/notre-histoire" },
+          ...(hidden("history") ? [] : [{ label: th("aboutLink1"), href: "/notre-histoire" }]),
           { label: th("aboutLink2"), href: "/a-propos" },
-          { label: th("aboutLink3"), href: "/notre-histoire#galerie" },
-          { label: th("aboutLink4"), href: "/avis" },
+          ...(hidden("history") ? [] : [{ label: th("aboutLink3"), href: "/notre-histoire#galerie" }]),
+          ...(hidden("testimonials") ? [] : [{ label: th("aboutLink4"), href: "/avis" }]),
           { label: th("aboutLink5"), href: "/#faq" },
           { label: th("aboutLink6"), href: "/contact" },
         ],

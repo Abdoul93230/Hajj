@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Shield, Heart, Star, Users, ArrowRight, MapPin, Quote, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTenantBranding } from "@/components/tenant/TenantBranding";
+import { useHiddenPageRedirect } from "@/components/tenant/HiddenSectionRedirect";
 
 const VALUE_ICONS = [
   <Shield key="shield" size={24} />,
@@ -70,6 +71,13 @@ function StatItem({ value, suffix, label }: { value: number; suffix: string; lab
 }
 
 export default function NotreHistoirePage() {
+  // Agence qui a masqué cette page : retour vers /a-propos
+  const hidden = useHiddenPageRedirect("history", "/a-propos");
+  if (hidden) return null;
+  return <NotreHistoirePageContent />;
+}
+
+function NotreHistoirePageContent() {
   const t = useTranslations("history");
   useReveal();
   const [galleryIdx, setGalleryIdx] = useState(0);

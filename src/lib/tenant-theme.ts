@@ -167,22 +167,47 @@ export function applyTenantOverrides(
   for (const [key, val] of entries) {
     if (!val || typeof val !== "object" || Array.isArray(val)) continue;
     const value = (val as Record<string, unknown>)[locale];
-    if (typeof value !== "string" || !value.trim()) continue;
-    setDeep(clone, key.split("."), value.trim());
+    // Texte : chaîne non vide. Liste (ex. "home.whyItems") : tableau remplacé
+    // en entier — un tableau vide vide la liste (la section se masque).
+    if (typeof value === "string") {
+      if (value.trim()) setDeep(clone, key.split("."), value.trim());
+    } else if (Array.isArray(value)) {
+      setDeep(clone, key.split("."), structuredClone(value));
+    }
   }
   return clone;
 }
 
-/** Pose une valeur en profondeur (`["footer","brandDesc"]`), en créant les niveaux. */
-function setDeep(obj: Record<string, unknown>, path: string[], value: string): void {
-  let node = obj;
+/**
+ * Pose une valeur en profondeur (`["footer","brandDesc"]`), en créant les
+ * niveaux. Un segment numérique entre dans un tableau existant
+ * (`["home","whyItems","0","title"]`) sans le transformer en objet.
+ */
+function setDeep(obj: Record<string, unknown>, path: string[], value: unknown): void {
+  let node: Record<string, unknown> | unknown[] = obj;
   for (let i = 0; i < path.length - 1; i++) {
     const key = path[i];
-    const next = node[key];
-    if (!next || typeof next !== "object" || Array.isArray(next)) node[key] = {};
-    node = node[key] as Record<string, unknown>;
+    const cur = node as Record<string, unknown>;
+    const next = cur[key];
+    const wantsArray = /^\d+$/.test(path[i + 1]);
+    if (!next || typeof next !== "object" || (Array.isArray(next) && !wantsArray)) cur[key] = wantsArray ? [] : {};
+    node = cur[key] as Record<string, unknown>;
   }
-  node[path[path.length - 1]] = value;
+  (node as Record<string, unknown>)[path[path.length - 1]] = value;
+}
+
+// ─── Sections masquées par agence ────────────────────────────────────────────
+//
+// theme.hiddenSections = ["testimonials", "stats", "founder", "history", "accreditations"]
+// Pour une agence qui n'a pas (encore) fourni ces contenus : le portail ne
+// montre rien plutôt que les textes et chiffres de démonstration.
+export const HIDEABLE_SECTIONS = ["testimonials", "stats", "founder", "history", "accreditations"] as const;
+export type HideableSection = (typeof HIDEABLE_SECTIONS)[number];
+
+export function readHiddenSections(raw: unknown): HideableSection[] {
+  const t = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const list = Array.isArray(t.hiddenSections) ? t.hiddenSections : [];
+  return list.filter((x): x is HideableSection => (HIDEABLE_SECTIONS as readonly unknown[]).includes(x));
 }
 
 // ─── Catalogue des textes personnalisables (éditeur superadmin) ───────────────
@@ -370,6 +395,8 @@ export type TenantBranding = {
   heroSubtitle: string | null;
   footerDescription: string | null;
   metaDescription: string | null;
+  /** Sections du portail masquées pour cette agence. */
+  hiddenSections: HideableSection[];
 };
 
 /**
@@ -422,6 +449,7 @@ export function readTenantBranding(raw: unknown, locale: string, tenantName: str
     heroSubtitle: pickLocalized(c.heroSubtitle, locale),
     footerDescription: pickLocalized(c.footerDescription, locale),
     metaDescription: pickLocalized(c.metaDescription, locale),
+    hiddenSections: readHiddenSections(raw),
   };
 }
 

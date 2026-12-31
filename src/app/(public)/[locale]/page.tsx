@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import IconWhatsApp from "@/components/ui/IconWhatsApp";
 import { useTenantBranding } from "@/components/tenant/TenantBranding";
+import type { HideableSection } from "@/lib/tenant-theme";
 import { telLink, waLink } from "@/lib/contact";
 import {
   ArrowRight, Check, Plus, AlertTriangle,
@@ -101,6 +102,7 @@ function TestimonialCard({ item, active }: { item: TestimonialItem; active?: boo
 export default function HomePage() {
   const t = useTranslations("home");
   const branding = useTenantBranding();
+  const hidden = (section: HideableSection) => !!branding?.hiddenSections?.includes(section);
   const waHref = waLink(branding?.whatsappNumber);
   const telHref = telLink(branding?.phone);
   const [whyOpen, setWhyOpen] = useState(0);
@@ -122,6 +124,7 @@ export default function HomePage() {
   const faqItems = t.raw("faq") as { q: string; a: string }[];
 
   useEffect(() => {
+    if (!testimonials.length) return;
     const timer = setInterval(() => setTestimonialIdx((i) => (i + 1) % testimonials.length), 4000);
     return () => clearInterval(timer);
   }, [testimonials.length]);
@@ -222,6 +225,7 @@ export default function HomePage() {
       </div>
 
       {/* ═══════════════ STATS ════════════════════════ */}
+      {!hidden("stats") && (
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -233,6 +237,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ═══════════════ CE QUI EST INCLUS ═══════════ */}
       <section className="py-20 bg-gray-50">
@@ -277,6 +282,7 @@ export default function HomePage() {
       </div>
 
       {/* ═══════════════ FONDATEUR ════════════════════ */}
+      {!hidden("founder") && (
       <section className="py-24 bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div className="reveal-left relative">
@@ -307,6 +313,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ═══════════════ OUMRA ════════════════════════ */}
       <section className="py-24 bg-gray-50">
@@ -499,6 +506,7 @@ export default function HomePage() {
       </section>
 
       {/* ═══════════════ TÉMOIGNAGES ══════════════════ */}
+      {!hidden("testimonials") && testimonials.length > 0 && (
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12 reveal">
@@ -541,6 +549,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ═══════════════ FAQ ══════════════════════════ */}
       <section id="faq" className="py-24 bg-gray-50">

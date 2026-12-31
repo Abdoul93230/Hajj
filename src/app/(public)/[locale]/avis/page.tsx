@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useHiddenPageRedirect } from "@/components/tenant/HiddenSectionRedirect";
 
 const mockReviews = [
   { id: 1, name: "Aminata D.", rating: 5, comment: "Service exceptionnel, équipe très professionnelle. Je recommande vivement !", date: "Mars 2025" },
@@ -14,6 +15,13 @@ const mockReviews = [
 ];
 
 export default function AvisPage() {
+  // Agence qui a masqué cette page : retour vers /
+  const hidden = useHiddenPageRedirect("testimonials", "/");
+  if (hidden) return null;
+  return <AvisPageContent />;
+}
+
+function AvisPageContent() {
   const t = useTranslations("reviews");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", rating: 5, comment: "" });
