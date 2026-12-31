@@ -39,6 +39,7 @@ interface FormData {
   hasPassport: boolean;
   hasCni: boolean;
   offerId: string;
+  partnerId: string;
 }
 
 interface AddPilgrimModalProps {
@@ -79,6 +80,21 @@ export default function AddPilgrimModal({
     [pilgrim]
   );
 
+  const currentPartnerId = pilgrim?.reservations?.[0]?.partnerId ?? "";
+
+  // Apporteurs proposés à l'inscription (liste vide = bloc masqué)
+  const [partnerOptions, setPartnerOptions] = useState<
+    { id: string; code: string; name: string; active: boolean }[]
+  >([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/agency-admin/partners")
+      .then((r) => (r.ok ? r.json() : { partners: [] }))
+      .then((d) => { if (!cancelled) setPartnerOptions(d.partners ?? []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const [form, setForm] = useState<FormData>({
     name: pilgrim?.name ?? "",
     gender: pilgrim?.gender ?? "",
@@ -96,6 +112,7 @@ export default function AddPilgrimModal({
     hasPassport: pilgrim?.hasPassport ?? false,
     hasCni:      pilgrim?.hasCni      ?? false,
     offerId:     currentOfferId,
+    partnerId:   currentPartnerId,
   });
 
   // Champs « recommandés » manquants (jamais bloquants) : ils alimentent le
@@ -233,7 +250,12 @@ export default function AddPilgrimModal({
         const rRes = await fetch("/api/agency-admin/reservations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pilgrimId, offerId }),
+          body: JSON.stringify({
+            pilgrimId,
+            offerId,
+            // Apporteur envoyé seulement s'il change (la commission est figée)
+            ...(form.partnerId !== currentPartnerId && { partnerId: form.partnerId || null }),
+          }),
         });
         if (!rRes.ok) {
           const rData = await rRes.json();
@@ -649,6 +671,27 @@ export default function AddPilgrimModal({
                   </svg>
                   Une réservation confirmée sera créée automatiquement.
                 </p>
+              )}
+              {form.offerId && partnerOptions.some((p) => p.active || p.id === currentPartnerId) && (
+                <div className="mt-3">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                    Amené par (apporteur)
+                  </label>
+                  <select
+                    value={form.partnerId}
+                    onChange={(e) => handleField("partnerId", e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-gray-200 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-gray-700 transition cursor-pointer"
+                  >
+                    <option value="">— Venu directement —</option>
+                    {partnerOptions
+                      .filter((p) => p.active || p.id === currentPartnerId)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.code})
+                        </option>
+                      ))}
+                  </select>
+                </div>
               )}
             </div>
           )}

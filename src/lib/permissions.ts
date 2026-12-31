@@ -13,6 +13,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "offers:read", "offers:write", "offers:delete",
     "messages:read", "messages:reply",
     "finances:read", "finances:write",
+    "partners:read", "partners:write",
     "team:read", "team:write",
     "reviews:moderate",
     "portal:customize",
@@ -20,6 +21,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ],
   AGENCY_AGENT: [],
   PILGRIM: [],
+  PARTNER: [],
 };
 
 export function hasPermission(session: SessionPayload, permission: Permission): boolean {

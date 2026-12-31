@@ -63,6 +63,20 @@ export async function PATCH(
     paidAt,
   } = body;
 
+  // Versement reçu par un apporteur : absent = inchangé, "" / null = aucun
+  const collectedProvided = "collectedByPartnerId" in body;
+  const collectedByPartnerId: string | null =
+    typeof body.collectedByPartnerId === "string" && body.collectedByPartnerId
+      ? body.collectedByPartnerId
+      : null;
+  if (collectedByPartnerId) {
+    const partner = await prisma.partner.findFirst({
+      where: { id: collectedByPartnerId, tenantId },
+      select: { id: true },
+    });
+    if (!partner) return NextResponse.json({ error: "Apporteur introuvable" }, { status: 404 });
+  }
+
   const payment = await db.payment.update({
     where: { id },
     data: {
@@ -75,6 +89,7 @@ export async function PATCH(
       ...(receiptUrl  !== undefined && { receiptUrl:  receiptUrl?.trim()  || null }),
       ...(notes       !== undefined && { notes:       notes?.trim()       || null }),
       ...(paidAt      !== undefined && { paidAt:      new Date(paidAt) }),
+      ...(collectedProvided && { collectedByPartnerId }),
     },
     include: {
       reservation: { include: { offer: true } },

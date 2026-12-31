@@ -117,6 +117,19 @@ export async function POST(req: Request) {
     paidAt,
   } = body;
 
+  // Versement reçu par un apporteur ("" / null / absent = l'agence)
+  const collectedByPartnerId: string | null =
+    typeof body.collectedByPartnerId === "string" && body.collectedByPartnerId
+      ? body.collectedByPartnerId
+      : null;
+  if (collectedByPartnerId) {
+    const partner = await prisma.partner.findFirst({
+      where: { id: collectedByPartnerId, tenantId },
+      select: { id: true },
+    });
+    if (!partner) return NextResponse.json({ error: "Apporteur introuvable" }, { status: 404 });
+  }
+
   if (!reservationId)         return NextResponse.json({ error: "reservationId requis" },    { status: 400 });
   if (!amount || amount <= 0) return NextResponse.json({ error: "Montant invalide" },         { status: 400 });
   if (!type)                  return NextResponse.json({ error: "Type de paiement requis" }, { status: 400 });
@@ -145,6 +158,7 @@ export async function POST(req: Request) {
       transferRef: transferRef?.trim() || null,
       receiptUrl:  receiptUrl?.trim()  || null,
       notes:       notes?.trim()       || null,
+      collectedByPartnerId,
       paidAt:      paidAt ? new Date(paidAt) : new Date(),
       createdBy:   session.id,
     },

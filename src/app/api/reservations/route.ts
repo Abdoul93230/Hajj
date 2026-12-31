@@ -3,6 +3,7 @@ import { requirePilgrimSession } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { getTenantAccess } from "@/lib/subscription";
+import { referralAttachment } from "@/lib/partners-server";
 
 const CATEGORY_PRICE: Record<string, "priceAdult" | "priceChild" | "priceBaby" | "priceCouple"> = {
   ADULT: "priceAdult",
@@ -101,6 +102,9 @@ export async function POST(req: Request) {
   // Tarif selon la catégorie choisie (fallback : tarif adulte)
   const totalAmount = offer[priceKey] ?? offer.priceAdult;
 
+  // Pèlerin inscrit via le lien d'un apporteur : commission rattachée d'office
+  const referral = await referralAttachment(tenantId, session.id, offer.type);
+
   const reservation = await prisma.reservation.create({
     data: {
       tenantId,
@@ -111,6 +115,7 @@ export async function POST(req: Request) {
       totalAmount,
       notes: notes?.trim() || null,
       createdBy: session.id,
+      ...(referral ?? {}),
     },
     include: { offer: true },
   });

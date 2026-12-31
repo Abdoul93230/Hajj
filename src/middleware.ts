@@ -197,6 +197,19 @@ export default async function middleware(request: NextRequest) {
   }
 
   const response = intlMiddleware(request);
+
+  // Lien de parrainage d'un apporteur (?ref=CODE) : mémorisé 30 jours pour
+  // rattacher le pèlerin s'il s'inscrit plus tard (voir /api/auth/register).
+  const ref = request.nextUrl.searchParams.get("ref");
+  if (ref && /^[A-Za-z0-9-]{3,20}$/.test(ref)) {
+    response.cookies.set("zam_ref", ref.toUpperCase(), {
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  }
+
   response.headers.set("x-space", space);
   response.headers.set("x-tenant-slug", tenantSlug ?? "");
   return response;

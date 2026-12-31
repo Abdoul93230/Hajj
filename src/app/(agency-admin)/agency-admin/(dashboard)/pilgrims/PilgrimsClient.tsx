@@ -73,6 +73,11 @@ export type SerializedReservation = {
   payments: SerializedPaymentRecord[];
   outboundFlightId?: string | null;
   returnFlightId?: string | null;
+  // Apporteur d'affaires (voir src/lib/partners.ts)
+  partnerId?: string | null;
+  commissionType?: string | null;
+  commissionValue?: number | null;
+  commissionManual?: number | null;
 };
 
 export type SerializedPilgrim = {

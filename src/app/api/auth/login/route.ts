@@ -93,6 +93,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
     }
 
+    // Un apporteur se connecte depuis son espace (/apporteur, code + mot de passe)
+    if (user.role === "PARTNER") {
+      return NextResponse.json(
+        { error: "Compte apporteur : connectez-vous depuis l'espace apporteur." },
+        { status: 403 }
+      );
+    }
+
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
     await createSession({
@@ -131,4 +139,4 @@ export async function POST(req: Request) {
   }
 }
 
-type SessionRole = "SUPER_ADMIN" | "AGENCY_ADMIN" | "AGENCY_AGENT" | "PILGRIM";
+type SessionRole = "SUPER_ADMIN" | "AGENCY_ADMIN" | "AGENCY_AGENT" | "PILGRIM" | "PARTNER";

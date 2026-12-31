@@ -9,10 +9,17 @@ import ForgotPassword from "./ForgotPassword";
 
 type Tab = "login" | "register";
 
-export default function CompteClient() {
+export default function CompteClient({
+  referrer = null,
+  startOnRegister = false,
+}: {
+  /** Apporteur qui recommande le visiteur (lien ?ref=CODE). */
+  referrer?: { name: string; code: string } | null;
+  startOnRegister?: boolean;
+}) {
   const t = useTranslations("pilgrim");
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("login");
+  const [tab, setTab] = useState<Tab>(startOnRegister ? "register" : "login");
   const [forgotMode, setForgotMode] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
@@ -50,7 +57,7 @@ export default function CompteClient() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, ref: referrer?.code ?? undefined }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -90,6 +97,11 @@ export default function CompteClient() {
             <User size={28} className="text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
+          {referrer && (
+            <p className="inline-block mt-3 text-sm font-medium text-primary bg-primary/5 border border-primary/20 rounded-full px-4 py-1.5">
+              {t("referredBy", { name: referrer.name })}
+            </p>
+          )}
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

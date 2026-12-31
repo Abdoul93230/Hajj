@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
+import { REF_COOKIE, findActivePartnerByCode } from "@/lib/partners-server";
 import { resolveTenantSlugFromHost } from "@/lib/tenant-slug";
 import { notifyAccountCreated } from "@/lib/sms-service";
 import { checkPilgrimCapacity } from "@/lib/subscription";
 
 export async function POST(req: Request) {
   try {
-    const { name, email, password, phone } = await req.json();
+    const { name, email, password, phone, ref } = await req.json();
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Champs requis manquants" }, { status: 400 });
     }
@@ -58,6 +59,13 @@ export async function POST(req: Request) {
       );
     }
 
+    // Recommandé par un apporteur (?ref=CODE dans le lien, mémorisé en cookie)
+    const cookieStore = await cookies();
+    const referrer = await findActivePartnerByCode(
+      tenant.id,
+      typeof ref === "string" && ref ? ref : cookieStore.get(REF_COOKIE)?.value,
+    );
+
     const hash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
       // Volontairement minimal (comme le portail) : nom + email + mot de passe.
@@ -71,6 +79,7 @@ export async function POST(req: Request) {
         phone: phone?.trim() || null,
         tenantId: tenant.id,
         role: "PILGRIM",
+        referredByPartnerId: referrer?.id ?? null,
       },
       select: { id: true, name: true, email: true, phone: true, role: true },
     });
@@ -82,7 +91,9 @@ export async function POST(req: Request) {
       source: "PORTAL",
     });
 
-    return NextResponse.json(user, { status: 201 });
+    const response = NextResponse.json(user, { status: 201 });
+    if (referrer) response.cookies.delete(REF_COOKIE);
+    return response;
   } catch {
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }

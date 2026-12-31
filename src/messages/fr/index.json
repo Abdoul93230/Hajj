@@ -900,7 +900,8 @@
     "resendCode": "Renvoyer le code",
     "resendIn": "Renvoyer dans {seconds}s",
     "passwordsDontMatch": "Les mots de passe ne correspondent pas",
-    "forgotError": "Une erreur est survenue. Veuillez réessayer."
+    "forgotError": "Une erreur est survenue. Veuillez réessayer.",
+    "referredBy": "Recommandé par {name}"
   },
   "portal": {
     "nav": {
@@ -1629,5 +1630,63 @@
         "Pourboires"
       ]
     }
+  },
+  "partnerPortal": {
+    "title": "Espace apporteur",
+    "subtitle": "Suivez les pèlerins que vous avez recommandés et vos commissions.",
+    "code": "Code apporteur",
+    "codePlaceholder": "Ex. MOU-27",
+    "password": "Mot de passe",
+    "login": "Se connecter",
+    "loggingIn": "Connexion…",
+    "loginError": "Connexion impossible.",
+    "loginHelp": "Votre code et votre mot de passe vous sont remis par l'agence.",
+    "logout": "Se déconnecter",
+    "hello": "Bonjour {name}",
+    "netOwed": "L'agence vous doit {amount}.",
+    "netDue": "Vous devez {amount} à l'agence.",
+    "netOk": "Votre compte est à jour.",
+    "earned": "Commissions acquises",
+    "pending": "Commissions en attente",
+    "paidOut": "Déjà reçu",
+    "toPay": "Reste à recevoir",
+    "advance": "Avance reçue",
+    "cashHeld": "Argent des pèlerins à remettre à l'agence",
+    "trigger": {
+      "FULL_PAYMENT": "Une commission est acquise quand le pèlerin a soldé son voyage.",
+      "FIRST_PAYMENT": "Une commission est acquise dès le premier versement du pèlerin.",
+      "RESERVATION": "Une commission est acquise dès l'inscription du pèlerin."
+    },
+    "link": {
+      "title": "Votre lien de recommandation",
+      "help": "Partagez ce lien : les pèlerins qui s'inscrivent avec lui vous sont rattachés automatiquement.",
+      "copy": "Copier",
+      "copied": "Copié !",
+      "whatsapp": "Partager sur WhatsApp",
+      "message": "Inscrivez-vous pour le Hajj et la Oumra avec {agency} : {url}",
+      "qr": "QR code à montrer ou à imprimer"
+    },
+    "pilgrims": {
+      "title": "Mes pèlerins",
+      "empty": "Aucun pèlerin pour l'instant. Partagez votre lien pour commencer.",
+      "trip": "Voyage",
+      "payment": "Paiement du pèlerin",
+      "commission": "Commission"
+    },
+    "status": {
+      "PENDING": "En attente",
+      "EARNED": "Acquise",
+      "CANCELLED": "Annulée"
+    },
+    "operations": {
+      "title": "Mes opérations",
+      "empty": "Aucune opération pour l'instant.",
+      "PAYOUT": "Paiement reçu de l'agence",
+      "REMITTANCE": "Argent remis à l'agence",
+      "OFFSET": "Commission gardée sur l'argent encaissé"
+    },
+    "season": "Saison {year}",
+    "paidPct": "{pct} % payé",
+    "disabled": "Accès désactivé. Contactez l’agence."
   }
 }

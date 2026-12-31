@@ -7,6 +7,8 @@ import ResetPasswordModal from "../ResetPasswordModal";
 import FinancesClient, { type SerializedPayment, type SimplePilgrim } from "../../payments/FinancesClient";
 import DocumentsClient, { type PilgrimRow } from "../../documents/DocumentsClient";
 import type { SerializedPilgrim, SerializedOffer, SerializedReservation } from "../PilgrimsClient";
+import PilgrimPartnerCard, { type PartnerOption } from "./PilgrimPartnerCard";
+import type { CommissionTrigger } from "@/lib/partners";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -71,6 +73,14 @@ interface Props {
   docsRow: PilgrimRow;
   /** Onglet initial lu côté serveur depuis ?tab= (pas de mismatch d'hydratation). */
   initialTab: Tab;
+  /** null = pas d'accès aux apporteurs (carte masquée). */
+  partnerCard: {
+    partners: PartnerOption[];
+    trigger: CommissionTrigger;
+    canWrite: boolean;
+    /** Apporteur dont le lien a servi à l'inscription en ligne. */
+    referredBy: { id: string; name: string } | null;
+  } | null;
 }
 
 export type Tab = "infos" | "payments" | "documents";
@@ -89,6 +99,7 @@ export default function PilgrimDetailClient({
   financePilgrim,
   docsRow,
   initialTab,
+  partnerCard,
 }: Props) {
   const router        = useRouter();
   const [showEdit, setShowEdit] = useState(false);
@@ -484,6 +495,25 @@ export default function PilgrimDetailClient({
                 </div>
               </div>
             </div>
+          )}
+
+          {partnerCard && (
+            <PilgrimPartnerCard
+              reservation={res ? {
+                id: res.id,
+                partnerId: res.partnerId ?? null,
+                commissionType: res.commissionType ?? null,
+                commissionValue: res.commissionValue ?? null,
+                commissionManual: res.commissionManual ?? null,
+                total,
+                paid,
+                cancelled: res.status === "CANCELLED" || pilgrim.pilgrimStatus === "CANCELLED",
+              } : null}
+              partners={partnerCard.partners}
+              trigger={partnerCard.trigger}
+              canWrite={partnerCard.canWrite}
+              referredBy={partnerCard.referredBy}
+            />
           )}
 
           {/* Documents */}

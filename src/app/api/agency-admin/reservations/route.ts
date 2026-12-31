@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { requireAgencySession } from "@/lib/permissions";
+import { requireAgencySession, hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { logAction } from "@/lib/audit";
+import { commissionSnapshotFor, referralAttachment } from "@/lib/partners-server";
 
 // POST — créer ou remplacer la réservation d'un pèlerin sur un voyage
 export async function POST(req: Request) {
@@ -10,6 +12,13 @@ export async function POST(req: Request) {
   const tenantId = session.tenantId;
   const body = await req.json();
   const { pilgrimId, offerId, status = "CONFIRMED", totalAmount } = body;
+  // Apporteur : absent = inchangé, "" / null = aucun, id = rattacher
+  const partnerProvided = "partnerId" in body;
+  const partnerId: string | null =
+    typeof body.partnerId === "string" && body.partnerId ? body.partnerId : null;
+  if (partnerProvided && !hasPermission(session, "partners:write")) {
+    return NextResponse.json({ error: "Accès aux apporteurs non autorisé" }, { status: 403 });
+  }
 
   if (!pilgrimId || !offerId) {
     return NextResponse.json({ error: "pilgrimId et offerId sont requis" }, { status: 400 });
@@ -37,6 +46,13 @@ export async function POST(req: Request) {
 
   const amount = totalAmount ?? offer.priceAdult;
 
+  // Barème figé au rattachement (voir src/lib/partners.ts)
+  let partnerSnap: { commissionType: string; commissionValue: number } | null = null;
+  if (partnerId) {
+    partnerSnap = await commissionSnapshotFor(tenantId, partnerId, offer.type);
+    if (!partnerSnap) return NextResponse.json({ error: "Apporteur introuvable" }, { status: 404 });
+  }
+
   // Dater dans l'année sélectionnée
   const cookieStore = await cookies();
   const cookieYear = cookieStore.get("zam_selected_year")?.value;
@@ -57,17 +73,42 @@ export async function POST(req: Request) {
     // Mettre à jour sans toucher aux paiements liés
     // Changement de voyage : les vols et le billet appartenaient à l'ancien.
     const offerChanged = existing.offerId !== offerId;
+    const partnerChanged = partnerProvided && partnerId !== existing.partnerId;
+    // Commission à re-figer : nouvel apporteur, ou voyage changé (Hajj ↔ Oumra
+    // n'ont pas le même barème) tant qu'aucun montant n'a été saisi à la main.
+    let partnerData = {};
+    if (partnerProvided && !partnerId) {
+      partnerData = { partnerId: null, commissionType: null, commissionValue: null, commissionManual: null };
+    } else if (partnerChanged && partnerSnap) {
+      partnerData = { partnerId, ...partnerSnap, commissionManual: null };
+    } else if (offerChanged && existing.partnerId && existing.commissionManual == null) {
+      const snap = await commissionSnapshotFor(tenantId, existing.partnerId, offer.type);
+      if (snap) partnerData = snap;
+    }
     reservation = await prisma.reservation.update({
       where: { id: existing.id },
       data: {
         offerId,
         status,
         totalAmount: amount,
+        ...partnerData,
         ...(offerChanged && { outboundFlightId: null, returnFlightId: null, ticketNumber: null, pnr: null }),
       },
       include: { offer: true },
     });
+    if (partnerChanged) {
+      await logAction({
+        session,
+        action: "reservation.partner_updated",
+        resource: "reservation",
+        resourceId: existing.id,
+        before: { partnerId: existing.partnerId },
+        after: { partnerId, ...partnerSnap },
+      });
+    }
   } else {
+    // Sans choix explicite : l'apporteur qui a recommandé le pèlerin (lien ?ref)
+    const referral = partnerProvided ? null : await referralAttachment(tenantId, pilgrimId, offer.type);
     reservation = await prisma.reservation.create({
       data: {
         tenantId,
@@ -77,9 +118,20 @@ export async function POST(req: Request) {
         totalAmount: amount,
         category: "ADULT",
         createdAt,
+        ...(partnerId && partnerSnap && { partnerId, ...partnerSnap }),
+        ...(referral ?? {}),
       },
       include: { offer: true },
     });
+    if (partnerId) {
+      await logAction({
+        session,
+        action: "reservation.partner_updated",
+        resource: "reservation",
+        resourceId: reservation.id,
+        after: { partnerId, ...partnerSnap },
+      });
+    }
   }
 
   return NextResponse.json({ reservation }, { status: 201 });

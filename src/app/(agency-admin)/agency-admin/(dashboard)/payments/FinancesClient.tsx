@@ -25,6 +25,8 @@ export type SerializedPayment = {
   transferRef?: string | null;
   receiptUrl?: string | null;
   notes: string | null;
+  /** Versement reçu en main propre par un apporteur (voir src/lib/partners.ts). */
+  collectedByPartnerId?: string | null;
   paidAt: string;
   reservation: {
     id: string;
@@ -943,6 +945,7 @@ function PaymentItem({ payment: p, currency, onEdit, onDelete }: {
           </button>
         )}
         {p.notes && <p className="text-[11px] text-gray-400 italic mt-0.5">{p.notes}</p>}
+        {p.collectedByPartnerId && <p className="text-[11px] text-amber-600 font-semibold mt-0.5">Argent reçu par un apporteur</p>}
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
         <a href={`/agency-admin/receipt/${p.id}`} target="_blank" rel="noopener noreferrer"
@@ -1020,6 +1023,18 @@ function PaymentModal({ payment, defaultType, presetAmount, pilgrim, reservation
   const [paidAt,    setPaidAt]    = useState(
     payment ? new Date(payment.paidAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)
   );
+  // Qui a reçu l'argent : l'agence ("") ou un apporteur (son argent « détenu »)
+  const [collectedBy, setCollectedBy] = useState(payment?.collectedByPartnerId ?? "");
+  const [partnerOptions, setPartnerOptions] = useState<{ id: string; code: string; name: string; active: boolean }[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/agency-admin/partners")
+      .then((r) => (r.ok ? r.json() : { partners: [] }))
+      .then((d) => { if (!cancelled) setPartnerOptions(d.partners ?? []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const collectorOptions = partnerOptions.filter((p) => p.active || p.id === collectedBy);
   const [saving, setSaving] = useState(false);
   const [err,    setErr]    = useState("");
 
@@ -1084,6 +1099,8 @@ function PaymentModal({ payment, defaultType, presetAmount, pilgrim, reservation
         receiptUrl:  receiptUrl  || null,
         notes:       notes       || null,
         paidAt,
+        // Envoyé seulement s'il y a des apporteurs (sinon champ inchangé)
+        ...(partnerOptions.length > 0 && { collectedByPartnerId: collectedBy || null }),
       };
       const url    = isEdit ? `/api/agency-admin/payments/${payment!.id}` : "/api/agency-admin/payments";
       const meth   = isEdit ? "PATCH" : "POST";
@@ -1323,6 +1340,34 @@ function PaymentModal({ payment, defaultType, presetAmount, pilgrim, reservation
               )}
             </div>
           </div>
+
+          {/* Reçu par : l'agence ou un apporteur */}
+          {collectorOptions.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                {isRefund ? "Remboursé par" : "Argent reçu par"}
+              </label>
+              <select
+                value={collectedBy}
+                onChange={(e) => setCollectedBy(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 bg-white"
+              >
+                <option value="">L&apos;agence directement</option>
+                {collectorOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Apporteur : {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+              {collectedBy && (
+                <p className="text-[11px] text-amber-700 mt-1">
+                  {isRefund
+                    ? "L'apporteur a remboursé le pèlerin avec l'argent qu'il détenait."
+                    : "Le versement compte pour le pèlerin, mais l'argent reste chez l'apporteur tant qu'il ne l'a pas remis à l'agence."}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Notes */}
           <div>

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers, cookies } from "next/headers";
 import { getSession } from "@/lib/session";
-import { isAgencyMember } from "@/lib/permissions";
+import { hasPermission, isAgencyAdmin, isAgencyMember } from "@/lib/permissions";
 import { getTenantBySlug } from "@/lib/tenant-data";
 import { resolveLogoUrl, themeStyleTag } from "@/lib/tenant-theme";
 import AgencyAdminSidebar from "@/components/layout/agency-admin/Sidebar";
@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import ForcePasswordChange from "./ForcePasswordChange";
 import SubscriptionBanner from "@/components/layout/agency-admin/SubscriptionBanner";
 import { getTenantAccess, serializeAccess } from "@/lib/subscription";
+import HelpLauncher from "@/components/training/HelpLauncher";
 
 export default async function AgencyAdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -69,6 +70,7 @@ export default async function AgencyAdminLayout({ children }: { children: React.
         tenantName={tenantName}
         tenantSlug={tenantSlug}
         logoUrl={resolveLogoUrl(tenant?.theme)}
+        showPartners={hasPermission(session, "partners:read")}
         // Fonctionnalité ouverte agence par agence par le superadmin :
         // c'est ce flag qui fait apparaître (ou non) l'onglet Personnalisation.
         selfPersonalisation={tenant?.selfPersonalization === true}
@@ -89,6 +91,7 @@ export default async function AgencyAdminLayout({ children }: { children: React.
           {children}
         </main>
       </div>
+      <HelpLauncher isAdmin={isAgencyAdmin(session)} />
       {account?.mustChangePassword && <ForcePasswordChange />}
     </div>
   );

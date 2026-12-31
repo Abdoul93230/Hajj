@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { isAgencyMember } from "@/lib/permissions";
+import { hasPermission, isAgencyMember } from "@/lib/permissions";
+import { getPartnerSettings } from "@/lib/partners-server";
 import { resolveTripReturnDate } from "@/lib/documents";
 import PilgrimDetailClient, { type Tab } from "./PilgrimDetailClient";
 
@@ -66,6 +67,23 @@ export default async function PilgrimDetailPage({
     },
     orderBy: { paidAt: "asc" },
   });
+
+  // Carte « Apporteur » : seulement pour qui peut voir les apporteurs
+  let partnerCard = null;
+  if (hasPermission(session, "partners:read")) {
+    const partners = await prisma.partner.findMany({
+      where: { tenantId },
+      select: { id: true, code: true, name: true, active: true },
+      orderBy: { name: "asc" },
+    });
+    const ref = partners.find((p) => p.id === pilgrim.referredByPartnerId);
+    partnerCard = {
+      partners,
+      trigger: (await getPartnerSettings(tenantId)).trigger,
+      canWrite: hasPermission(session, "partners:write"),
+      referredBy: ref ? { id: ref.id, name: ref.name } : null,
+    };
+  }
 
   const serialized = {
     ...pilgrim,
@@ -162,6 +180,7 @@ export default async function PilgrimDetailPage({
       financePilgrim={JSON.parse(JSON.stringify(serialized))}
       docsRow={JSON.parse(JSON.stringify(docsRow))}
       initialTab={initialTab}
+      partnerCard={partnerCard}
     />
   );
 }

@@ -15,7 +15,9 @@ const NAV: { href: string; label: string; Icon: ({ active }: { active: boolean }
   { href: "/voyages",   label: "Voyages",            Icon: VoyagesIcon },
   { href: "/documents", label: "Documents Pèlerins", Icon: DocumentsIcon },
   { href: "/payments",  label: "Paiements",          Icon: PaymentsIcon },
+  { href: "/partners",  label: "Apporteurs",         Icon: PartnersIcon },
   { href: "/messages",  label: "Messages SMS",       Icon: MessagesIcon },
+  { href: "/formation", label: "Formation",          Icon: FormationIcon },
 ];
 
 // La rangée « Équipe / Portail / Paramètres » a été retirée : aucune de ces
@@ -28,6 +30,7 @@ export default function AgencyAdminSidebar({
   logoUrl,
   selfPersonalisation,
   showSubscription,
+  showPartners = true,
 }: {
   user: { name: string; email: string; role: UserRole };
   tenantName: string;
@@ -37,6 +40,8 @@ export default function AgencyAdminSidebar({
   selfPersonalisation?: boolean;
   /** Entrée « Abonnement » (formule, quotas, échéance) — admin uniquement. */
   showSubscription?: boolean;
+  /** Entrée « Apporteurs » — selon la permission partners:read. */
+  showPartners?: boolean;
 }) {
   const pathname = usePathname();
   const base = "/agency-admin";
@@ -47,7 +52,7 @@ export default function AgencyAdminSidebar({
   // personnalise pas) — voir /agency-admin/personalisation.
   const isAdmin = user.role === "AGENCY_ADMIN";
   const items = [
-    ...NAV,
+    ...NAV.filter((n) => n.href !== "/partners" || showPartners),
     ...(selfPersonalisation && isAdmin
       ? [{ href: "/personalisation", label: "Personnalisation", Icon: PersonalisationIcon }]
       : []),
@@ -203,6 +208,12 @@ function DocumentsIcon({ active }: { active: boolean }) {
 }
 function MessagesIcon({ active }: { active: boolean }) {
   return <NavIcon active={active} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />;
+}
+function FormationIcon({ active }: { active: boolean }) {
+  return <NavIcon active={active} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />;
+}
+function PartnersIcon({ active }: { active: boolean }) {
+  return <NavIcon active={active} d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />;
 }
 function SubscriptionIcon({ active }: { active: boolean }) {
   return <NavIcon active={active} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />;

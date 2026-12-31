@@ -900,7 +900,8 @@
     "resendCode": "Resend code",
     "resendIn": "Resend in {seconds}s",
     "passwordsDontMatch": "Passwords do not match",
-    "forgotError": "Something went wrong. Please try again."
+    "forgotError": "Something went wrong. Please try again.",
+    "referredBy": "Recommended by {name}"
   },
   "portal": {
     "nav": {
@@ -1629,5 +1630,63 @@
         "Tips"
       ]
     }
+  },
+  "partnerPortal": {
+    "title": "Referral partner area",
+    "subtitle": "Follow the pilgrims you referred and your commissions.",
+    "code": "Partner code",
+    "codePlaceholder": "e.g. MOU-27",
+    "password": "Password",
+    "login": "Sign in",
+    "loggingIn": "Signing in…",
+    "loginError": "Unable to sign in.",
+    "loginHelp": "Your code and password are provided by the agency.",
+    "logout": "Sign out",
+    "hello": "Hello {name}",
+    "netOwed": "The agency owes you {amount}.",
+    "netDue": "You owe {amount} to the agency.",
+    "netOk": "Your account is up to date.",
+    "earned": "Earned commissions",
+    "pending": "Pending commissions",
+    "paidOut": "Already received",
+    "toPay": "Still to receive",
+    "advance": "Advance received",
+    "cashHeld": "Pilgrims' money to hand over to the agency",
+    "trigger": {
+      "FULL_PAYMENT": "A commission is earned once the pilgrim has fully paid the trip.",
+      "FIRST_PAYMENT": "A commission is earned from the pilgrim's first payment.",
+      "RESERVATION": "A commission is earned as soon as the pilgrim registers."
+    },
+    "link": {
+      "title": "Your referral link",
+      "help": "Share this link: pilgrims who sign up with it are automatically linked to you.",
+      "copy": "Copy",
+      "copied": "Copied!",
+      "whatsapp": "Share on WhatsApp",
+      "message": "Sign up for Hajj and Umrah with {agency}: {url}",
+      "qr": "QR code to show or print"
+    },
+    "pilgrims": {
+      "title": "My pilgrims",
+      "empty": "No pilgrims yet. Share your link to get started.",
+      "trip": "Trip",
+      "payment": "Pilgrim's payment",
+      "commission": "Commission"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "EARNED": "Earned",
+      "CANCELLED": "Cancelled"
+    },
+    "operations": {
+      "title": "My transactions",
+      "empty": "No transactions yet.",
+      "PAYOUT": "Payment received from the agency",
+      "REMITTANCE": "Money handed over to the agency",
+      "OFFSET": "Commission kept from collected money"
+    },
+    "season": "Season {year}",
+    "paidPct": "{pct}% paid",
+    "disabled": "Access disabled. Please contact the agency."
   }
 }

@@ -41,6 +41,9 @@ model Tenant {
   // lui-même couleurs, logo, images et textes depuis /agency-admin/personalisation
   // (activé agence par agence par le superadmin). Jamais vrai pour la plateforme.
   selfPersonalization Boolean @default(false)
+  // Règles de commission des apporteurs d'affaires (voir src/lib/partners.ts :
+  // PartnerSettings — barème Hajj / Oumra, moment où la commission est due).
+  partnerSettings Json?
   theme         Json?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -57,6 +60,8 @@ model Tenant {
   passwordResetOtps PasswordResetOtp[]
   smsMessages   SmsMessage[]
   subscriptions Subscription[]
+  partners      Partner[]
+  partnerTransactions PartnerTransaction[]
 }
 
 // ─── ABONNEMENT ───────────────────────────────────────────────────────────────
@@ -157,6 +162,9 @@ model User {
   hasCni         Boolean   @default(false)
   hasVaccine     Boolean   @default(false)
   pilgrimStatus  String    @default("PENDING")
+  // Inscrit via le lien d'un apporteur (?ref=CODE) : ses réservations lui
+  // sont rattachées automatiquement (voir src/lib/partners-server.ts).
+  referredByPartnerId String? @db.ObjectId
 
   tenant       Tenant            @relation(fields: [tenantId], references: [id])
   reservations Reservation[]
@@ -221,6 +229,14 @@ model Reservation {
   returnFlightId   String?
   ticketNumber     String?      // n° de billet (vol régulier)
   pnr              String?      // référence de réservation compagnie (vol régulier)
+  // ── Apporteur d'affaires (voir src/lib/partners.ts) ──
+  // Règle FIGÉE au rattachement (FIXED = montant, PERCENT = % du forfait) :
+  // un changement ultérieur du barème ne modifie pas les ventes passées.
+  // commissionManual = montant saisi à la main, prioritaire sur la règle.
+  partnerId        String?      @db.ObjectId
+  commissionType   String?
+  commissionValue  Float?
+  commissionManual Float?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
   createdBy   String?           @db.ObjectId
@@ -228,6 +244,7 @@ model Reservation {
   tenant   Tenant    @relation(fields: [tenantId], references: [id])
   user     User?     @relation(fields: [userId], references: [id])
   offer    Offer     @relation(fields: [offerId], references: [id])
+  partner  Partner?  @relation(fields: [partnerId], references: [id])
   payments Payment[]
 }
 
@@ -247,6 +264,9 @@ model Payment {
   transferRef   String?       // référence virement / bordereau (mode BANK_TRANSFER)
   receiptUrl    String?       // URL du reçu uploadé (Cloudinary)
   notes         String?
+  // Versement reçu en main propre par un apporteur : l'argent est chez lui tant
+  // qu'il ne l'a pas remis à l'agence (PartnerTransaction REMITTANCE/OFFSET).
+  collectedByPartnerId String?  @db.ObjectId
   paidAt        DateTime      @default(now())
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -255,8 +275,80 @@ model Payment {
   tenant      Tenant      @relation(fields: [tenantId], references: [id])
   reservation Reservation @relation(fields: [reservationId], references: [id])
   pilgrim     User?       @relation("PilgrimPayments", fields: [pilgrimId], references: [id])
+  collectedByPartner Partner? @relation("PartnerCollections", fields: [collectedByPartnerId], references: [id])
 
   @@map("payments")
+}
+
+// ─── APPORTEURS D'AFFAIRES ───────────────────────────────────────────────────
+// Personne ou structure qui amène des pèlerins à l'agence contre commission.
+// La commission naît sur la RÉSERVATION (Reservation.partnerId), elle n'est
+// jamais stockée en total : tout est recalculé (src/lib/partners.ts).
+//   commissions dues     = Σ commissions des réservations « acquises »
+//   reste à lui payer    = commissions dues − PAYOUT − OFFSET
+//   argent qu'il détient = versements encaissés par lui − REMITTANCE − OFFSET
+model Partner {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId  String      @db.ObjectId
+  code      String      // court, unique dans l'agence (ex. ALI-23)
+  name      String
+  phone     String?
+  email     String?
+  city      String?
+  kind      PartnerKind @default(INDIVIDUAL)
+  // Barème propre à cet apporteur (null = barème de l'agence)
+  rules     Json?
+  // Compte de connexion à l'espace apporteur (User role PARTNER), null = aucun
+  accountId String?     @db.ObjectId
+  active    Boolean     @default(true)
+  notes     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  createdBy String?     @db.ObjectId
+
+  tenant       Tenant               @relation(fields: [tenantId], references: [id])
+  reservations Reservation[]
+  collections  Payment[]            @relation("PartnerCollections")
+  transactions PartnerTransaction[]
+
+  @@unique([tenantId, code])
+}
+
+// Mouvement d'argent entre l'agence et un apporteur.
+//   PAYOUT     = l'agence paie l'apporteur (commission ou avance)
+//   REMITTANCE = l'apporteur remet à l'agence l'argent encaissé des pèlerins
+//   OFFSET     = compensation : il garde sur l'argent encaissé le montant de sa
+//                commission (vaut à la fois paiement et remise)
+model PartnerTransaction {
+  id         String                 @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId   String                 @db.ObjectId
+  partnerId  String                 @db.ObjectId
+  type       PartnerTransactionType
+  amount     Float
+  method     PaymentMethod          @default(CASH)
+  reference  String?
+  receiptUrl String?
+  notes      String?
+  occurredAt DateTime               @default(now())
+  createdAt  DateTime               @default(now())
+  createdBy  String?                @db.ObjectId
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  partner Partner @relation(fields: [partnerId], references: [id])
+}
+
+enum PartnerKind {
+  INDIVIDUAL   // particulier
+  RELIGIOUS    // imam, mosquée, maître coranique
+  ASSOCIATION  // association, groupement
+  SUB_AGENCY   // agence / sous-agence
+  OTHER
+}
+
+enum PartnerTransactionType {
+  PAYOUT
+  REMITTANCE
+  OFFSET
 }
 
 
@@ -400,6 +492,7 @@ enum UserRole {
   AGENCY_ADMIN
   AGENCY_AGENT
   PILGRIM
+  PARTNER      // apporteur d'affaires : espace en lecture seule (/apporteur)
 }
 
 enum OfferType {
@@ -474,4 +567,18 @@ enum PaymentStatus {
   PENDING    // prévu mais pas encore reçu
   COMPLETED  // reçu / confirmé
   CANCELLED  // annulé
+}
+
+// ─── FORMATION ───────────────────────────────────────────────────────────────
+// Tutoriels terminés par un membre d'agence (catalogue : src/lib/training/).
+// Le contenu des tutoriels vit dans le code ; seule la progression est stockée.
+model TrainingProgress {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId    String   @db.ObjectId
+  userId      String   @db.ObjectId
+  slug        String
+  completedAt DateTime @default(now())
+
+  @@unique([userId, slug])
+  @@index([tenantId])
 }

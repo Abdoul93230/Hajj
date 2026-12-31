@@ -46,3 +46,6 @@ logs-dev.txt
 
 # Production environment backups
 .env.backup
+
+# Vidéos de formation générées (scripts/training-videos)
+/videos-formation/

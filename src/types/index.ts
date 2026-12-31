@@ -1,4 +1,4 @@
-export type UserRole = "SUPER_ADMIN" | "AGENCY_ADMIN" | "AGENCY_AGENT" | "PILGRIM";
+export type UserRole = "SUPER_ADMIN" | "AGENCY_ADMIN" | "AGENCY_AGENT" | "PILGRIM" | "PARTNER";
 
 export type Permission =
   | "pilgrims:read"   | "pilgrims:write"   | "pilgrims:delete"
@@ -6,6 +6,7 @@ export type Permission =
   | "offers:read"     | "offers:write"     | "offers:delete"
   | "messages:read"   | "messages:reply"
   | "finances:read"   | "finances:write"
+  | "partners:read"   | "partners:write"
   | "team:read"       | "team:write"
   | "reviews:moderate"
   | "portal:customize"

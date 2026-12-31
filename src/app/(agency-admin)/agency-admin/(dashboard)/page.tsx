@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { headers, cookies } from "next/headers";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+import { hasPermission } from "@/lib/permissions";
+import { loadPartnerLedgers } from "@/lib/partners-server";
+import { formatAmount } from "@/lib/partners";
+import { ONBOARDING, getTutorial } from "@/lib/training";
+import { getCompletedSlugs } from "@/lib/training/progress";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -92,6 +98,34 @@ async function getStats(tenantId: string, year: number) {
   };
 }
 
+/** Synthèse apporteurs : sommes dues / détenues + meilleurs apporteurs de la saison. */
+async function getPartnerSummary(tenantId: string, year: number) {
+  const partners = await prisma.partner.findMany({
+    where: { tenantId },
+    select: { id: true, name: true, code: true },
+  });
+  if (partners.length === 0) return null;
+  const { ledgers } = await loadPartnerLedgers(tenantId);
+  let toPay = 0, cashHeld = 0, pending = 0;
+  const top: { id: string; name: string; code: string; count: number; commission: number }[] = [];
+  for (const p of partners) {
+    const l = ledgers.get(p.id);
+    if (!l) continue;
+    toPay += Math.max(0, l.totals.toPay);
+    cashHeld += Math.max(0, l.totals.cashHeld);
+    pending += l.totals.pending;
+    const season = l.lines.filter((x) => x.season === year && x.status !== "CANCELLED");
+    if (season.length > 0) {
+      top.push({
+        id: p.id, name: p.name, code: p.code, count: season.length,
+        commission: season.reduce((s, x) => s + x.commission, 0),
+      });
+    }
+  }
+  top.sort((a, b) => b.count - a.count || b.commission - a.commission);
+  return { toPay, cashHeld, pending, top: top.slice(0, 5) };
+}
+
 export default async function AgencyDashboard() {
   const headersList = await headers();
   const tenantSlug  = headersList.get("x-tenant-slug") ?? "";
@@ -109,7 +143,17 @@ export default async function AgencyDashboard() {
     !isNaN(parsed) && parsed >= minYear && parsed <= currentYear ? parsed : currentYear;
 
   const stats         = tenant ? await getStats(tenant.id, selectedYear) : null;
+  const session       = await getSession();
+  const partnerSummary =
+    tenant && session && hasPermission(session, "partners:read")
+      ? await getPartnerSummary(tenant.id, selectedYear)
+      : null;
   const isCurrentYear = selectedYear === currentYear;
+
+  // Parcours de prise en main : visible tant qu'il n'est pas terminé
+  const completedTraining = session ? new Set(await getCompletedSlugs(session)) : new Set<string>();
+  const onboardingDone = ONBOARDING.filter((slug) => completedTraining.has(slug)).length;
+  const nextOnboarding = ONBOARDING.map(getTutorial).find((t) => t && !completedTraining.has(t.slug));
 
   return (
     <div className="space-y-6 w-full">
@@ -145,6 +189,30 @@ export default async function AgencyDashboard() {
           </div>
         </div>
       </div>
+
+      {/* ── Prise en main ── */}
+      {nextOnboarding && (
+        <Link
+          href={`/agency-admin/formation/${nextOnboarding.slug}`}
+          className="group flex flex-col sm:flex-row sm:items-center gap-4 bg-white rounded-2xl border border-gray-100 px-5 py-4 hover:shadow-md transition"
+        >
+          <span className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-2xl flex-shrink-0">🎓</span>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-gray-900">
+              Prise en main de l&apos;outil · {onboardingDone}/{ONBOARDING.length}
+            </p>
+            <p className="text-sm text-gray-500">
+              {onboardingDone ? "Prochain tutoriel" : "Commencez par"} : <span className="font-semibold text-gray-700">{nextOnboarding.title}</span> ({nextOnboarding.minutes} min, commenté à voix haute)
+            </p>
+            <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden mt-2 max-w-md">
+              <div className="h-full bg-primary rounded-full" style={{ width: `${(onboardingDone / ONBOARDING.length) * 100}%` }} />
+            </div>
+          </div>
+          <span className="self-start sm:self-auto px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold group-hover:bg-primary-dark whitespace-nowrap">
+            ▶ {onboardingDone ? "Continuer" : "Regarder"}
+          </span>
+        </Link>
+      )}
 
       {/* ── Stats ── */}
       {stats && (
@@ -313,6 +381,55 @@ export default async function AgencyDashboard() {
             )}
           </div>
 
+        </div>
+      )}
+
+      {/* ── Apporteurs ── */}
+      {partnerSummary && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
+              <p className="text-gray-500 text-[11px] font-bold tracking-wider uppercase">Apporteurs d&apos;affaires</p>
+            </div>
+            <Link href="/agency-admin/partners" className="text-xs text-primary font-semibold hover:underline">
+              Voir tout →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="space-y-3">
+              {[
+                { label: "Commissions à payer", value: formatAmount(partnerSummary.toPay), color: partnerSummary.toPay > 0 ? "text-amber-600" : "text-gray-800" },
+                { label: "Commissions en attente", value: formatAmount(partnerSummary.pending), color: "text-gray-500" },
+                { label: "Argent encore chez les apporteurs", value: formatAmount(partnerSummary.cashHeld), color: partnerSummary.cashHeld > 0 ? "text-red-600" : "text-gray-800" },
+              ].map(({ label, value, color }) => (
+                <div key={label} className="flex justify-between items-center text-sm border-b border-gray-50 pb-2 last:border-0">
+                  <span className="text-gray-500">{label}</span>
+                  <span className={`font-bold ${color}`}>{value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="lg:col-span-2">
+              <p className="text-xs text-gray-400 mb-2">Meilleurs apporteurs — saison {selectedYear}</p>
+              {partnerSummary.top.length === 0 ? (
+                <p className="text-gray-300 text-sm">Aucun pèlerin apporté cette saison.</p>
+              ) : (
+                <div className="space-y-2">
+                  {partnerSummary.top.map((p) => (
+                    <Link key={p.id} href={`/agency-admin/partners/${p.id}`} className="flex items-center gap-3 hover:bg-gray-50 rounded-lg px-2 py-1 -mx-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-800 truncate">{p.name}</p>
+                        <p className="text-xs text-gray-400">{p.code} · commission {formatAmount(p.commission)}</p>
+                      </div>
+                      <span className="text-sm font-bold text-gray-700">
+                        {p.count} pèlerin{p.count > 1 ? "s" : ""}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
